@@ -4,7 +4,7 @@ Sources:
 - 기능 정의: [docs/proposal.md](../../proposal.md) ("기능 3 · 하루 돌아보기")
 - 앱 전체 전제: [PRODUCT.md](../../../PRODUCT.md) (핵심 흐름의 2단계)
 - 용어: [GLOSSARY.md](../../../GLOSSARY.md) ("할 일")
-- 앞선 Spec: [bedtime-planning-loop](../bedtime-planning-loop/spec.md) (오늘 화면, 할 일 데이터, `localStorage` 저장)
+- 앞선 Spec: [today-tasks](../today-tasks/spec.md) (오늘 화면, 할 일 데이터, `localStorage` 저장)
 - 화면 구성 원칙: [docs/decisions/ui-composition.md](../../decisions/ui-composition.md)
 - 화면 규칙(용어·디자인·날짜): [CLAUDE.md](../../../CLAUDE.md)
 
@@ -49,12 +49,12 @@ Sources:
 - 날짜당 하나만 저장한다. 기록의 기준은 Asia/Seoul 날짜다. (docs/proposal.md, CLAUDE.md)
 - 집중과 이해는 1~5, 기분은 5단계다. 글씨 쓰기를 싫어하는 아이가 대부분 눌러서 답하게 하려는 구성이다. (docs/proposal.md, PRODUCT.md의 입력 부담 최소화 원칙)
 - 완료 수는 저장하지 않고 오늘 할 일에서 계산한다. (docs/proposal.md)
-- 저장은 브라우저 `localStorage`다. 앞선 Spec이 Supabase와 로그인을 미루고 이 방식으로 정했으므로 그 결정을 따른다.
+- 저장은 브라우저 `localStorage`다. 앞선 Spec(today-tasks)이 Supabase와 로그인을 미루고 이 방식으로 정했으므로 그 결정을 따른다. 저장하는 코드는 `lib/storage/` 한 곳에 모은다.
 - 선택 칸 색은 집중·이해가 Sky, 기분이 Butter다. (docs/proposal.md, CLAUDE.md)
 
 ## 가정 (덮어쓸 수 있음)
 
-- 하루 돌아보기는 앞선 Spec(bedtime-planning-loop)의 오늘 화면과 할 일 데이터 위에 만든다. 그 Spec이 먼저 구현되어 있어야 한다.
+- 하루 돌아보기는 앞선 Spec(today-tasks)의 오늘 화면과 할 일 데이터 위에 만든다. 머리의 완료 수는 그 할 일 데이터에서 계산한다.
 - 쓸 수 있는 날은 오늘뿐이다. 지난 날짜의 돌아보기를 고치거나 보는 일은 다음 작업(주간·월간 기록)이다.
 - 잘한 점은 필수, 내일 신경 쓸 점은 선택이다. 글쓰기 부담이 크면 잘한 점도 선택으로 바꿀 수 있다.
 - 글 입력에는 짧은 한 줄 입력 칸을 쓰고, 글자 수는 100자로 제한한다.
@@ -67,11 +67,11 @@ Sources:
 - 지난 날짜의 돌아보기 보기·고치기, 주간·월간 기록에 돌아보기 표시: 기록 보기는 기능 4에서 다룬다.
 - 엄마가 돌아보기에 스티커와 한마디를 붙이는 일: 기능 5에서 다룬다.
 - 못 한 부분과 배운 개념을 적는 돌아보기: 위 가정 참조. 필요하면 별도 Spec으로 만든다.
-- 로그인, 서버 저장, Supabase `reflections` 테이블: 앞선 Spec이 미룬 결정을 따른다.
+- 로그인, 서버 저장, Supabase `reflections` 테이블: today-tasks가 미룬 결정을 따른다.
 
 ## 미룬 결정
 
-- 저장 위치를 서버(`reflections` 테이블)로 옮기는 시점. 되돌아오는 조건: 앞선 Spec이 서버 저장으로 옮기는 때에 함께 옮긴다.
+- 저장 위치를 서버(`reflections` 테이블)로 옮기는 시점. 되돌아오는 조건: today-tasks가 서버 저장으로 옮기는 때(기능 5를 shape할 때)에 함께 옮긴다.
 - 못 한 부분과 오늘 배운 개념을 돌아보는 항목을 넣을지. 되돌아오는 조건: 이 흐름을 며칠 써 본 뒤, 점수와 한 줄만으로는 다음 공부에 반영하기 부족하다는 의견이 나올 때.
 
 ## 남은 위험

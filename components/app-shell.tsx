@@ -23,7 +23,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         className="sticky bottom-0 grid grid-cols-4 border-t bg-card"
       >
         {TABS.map((tab) => {
-          const current = tab.href === "/" ? pathname === "/" : pathname.startsWith(tab.href);
+          // 하루 돌아보기(/review)는 오늘 탭에서 들어가는 화면이라 오늘 탭을 선택 상태로 둔다.
+          const current =
+            tab.href === "/" ? pathname === "/" || pathname === "/review" : pathname.startsWith(tab.href);
           return (
             <Link
               key={tab.href}

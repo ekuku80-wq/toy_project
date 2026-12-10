@@ -1,18 +1,25 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
 
 import { SubjectChip } from "@/components/routines/subject-chip";
 import { TaskForm, type NewTask } from "@/components/today/task-form";
 import { useSeoulToday } from "@/components/today/use-seoul-today";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Progress } from "@/components/ui/progress";
+import { reflectionOn } from "@/lib/reflections";
 import { loadRoutines, saveRoutines } from "@/lib/routine-store";
 import { planRoutineTasks } from "@/lib/routine-generation";
+import {
+  getReflectionsSnapshot,
+  getServerReflectionsSnapshot,
+  subscribeReflections,
+} from "@/lib/storage/reflections";
 import {
   getServerTasksSnapshot,
   getTasksSnapshot,
@@ -36,6 +43,12 @@ function TodayContent() {
     getTasksSnapshot,
     getServerTasksSnapshot
   );
+  const reflections = useSyncExternalStore(
+    subscribeReflections,
+    getReflectionsSnapshot,
+    getServerReflectionsSnapshot
+  );
+  const reviewed = reflectionOn(reflections, today) !== undefined;
   const [adding, setAdding] = useState(false);
 
   // 오늘 화면을 열 때(자정을 넘겨 날짜가 바뀔 때도) 오늘 요일의 켜진 루틴을 오늘 할 일로 만든다.
@@ -185,6 +198,11 @@ function TodayContent() {
           + 할 일 추가
         </Button>
       )}
+
+      <Link href="/review" className={buttonVariants({ size: "lg", variant: "outline" })}>
+        <span aria-hidden="true">🪞</span>
+        {reviewed ? "하루 돌아보기 고치기" : "하루 돌아보기 쓰기"}
+      </Link>
     </div>
   );
 }
