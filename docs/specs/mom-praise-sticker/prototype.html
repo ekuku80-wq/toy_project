@@ -1,0 +1,575 @@
+<!--
+  prototype shell: the review chrome every prototype starts from.
+
+  Keep this comment in the prototype you grow from here: it is the contract,
+  and later turns work from that file rather than from this one.
+
+  Contract (extend product screens; keep the review shell):
+  - Product:  .sh-stage contains only end-user product UI. Keep review notes,
+               rationale, instructions, and approval controls in conversation.
+  - Screens:  <section data-screen="slug" data-title="Label"> inside .sh-stage.
+               The selector, arrow keys, and #hash routing build themselves.
+               Use one option per product destination or distinct surface,
+               named by its product role. Keep baselines, variants, comparison
+               labels, steps, indexes, and progress out of names and states.
+               Links may use href="#slug".
+  - States:   "Default" is automatic. A screen declares only representative
+               presets in data-states="Empty,Error". Use natural, screen-specific
+               names. Reserve presets for important multi-step results, forced
+               data or errors, or materially different structure; keep one-click
+               and transient states as interactions. Use data-when="Empty" on
+               preset-only elements. Call prototypeShell.setState("Name") on
+               entry and setState("Default") on exit, including when repeated
+               actions cross a preset condition.
+  - Viewport: "vp (m)" cycles full / 390 / 768. The 390 preset is a
+               fixed-height, internally scrolling phone frame. Start a
+               mobile-first prototype by adding class="sh-vp-390" to <body>
+               (or a bootstrap classList.add before the chrome script runs).
+  - Pinning:  keep in-frame bars (tab bars, CTAs) inside the phone with
+               position: sticky; position: fixed pins to the browser window.
+  - Tokens:   replace the project-tokens block with project tokens copied
+               verbatim. Map differing names to --background, --foreground, and
+               --font afterwards; replace network fonts with a system stack and
+               note that substitution. Without a design system, keep this
+               palette as the finished style. When the project ships dark
+               tokens, copy them under .sh-theme-dark, which the shell sets
+               on both the root element and body, so :root.sh-theme-dark and
+               body.sh-theme-dark work too. A .dark class or a
+               prefers-color-scheme media query copied verbatim would follow
+               the reviewer's system instead of the toggle.
+  - Theme:    the light / dark switch (t) changes the product surface only.
+               It appears only when a .sh-theme-dark rule declares dark tokens,
+               so a prototype without them carries no theme control. Prototypes
+               always load light; the review bar keeps its own dark styling in
+               both themes so it still reads as chrome.
+  - Placeholders: .wf-pic stands in for pictures the prototype has no real
+               files for. Use real text everywhere text belongs.
+
+  - Chrome:   Keep exactly the screen selector, selected-screen state selector,
+               viewport cycle, and theme toggle.
+
+  Self-contained by design: no build, no framework, no network.
+-->
+<meta charset="utf-8">
+<title>Prototype</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  /* ── project tokens: app/globals.css :root 그대로 (--radius 포함) + proposal 팔레트 이름 ── */
+  :root {
+    --background: #FBF9F5; /* Cream */
+    --foreground: #3E4A5B; /* Slate */
+    --card: #FFFFFF;
+    --card-foreground: #3E4A5B;
+    --popover: #FFFFFF;
+    --popover-foreground: #3E4A5B;
+    --primary: #A9C9E8; /* Sky */
+    --primary-foreground: #2B3544;
+    --secondary: #DCD5F3; /* Lavender */
+    --secondary-foreground: #2B3544;
+    --muted: #F3EFE7;
+    --muted-foreground: #5B6778;
+    --accent: #FBEAB0; /* Butter */
+    --accent-foreground: #2B3544;
+    --destructive: oklch(0.577 0.245 27.325);
+    --border: #E6E0D4;
+    --input: #E6E0D4;
+    --ring: #7FA9D3;
+    --chart-1: #A9C9E8;
+    --chart-2: #C4E6D4;
+    --chart-3: #FBEAB0;
+    --chart-4: #F8D3C2;
+    --chart-5: #DCD5F3;
+    --radius: 0.45rem;
+    /* proposal 2-2 팔레트 이름 */
+    --sky: #A9C9E8; --mint: #C4E6D4; --butter: #FBEAB0;
+    --peach: #F8D3C2; --lavender: #DCD5F3; --gray-chip: #E7E4DD;
+    --ink: #2B3544;
+    /* 글꼴 대체: 네트워크 글꼴 대신 시스템 글꼴 */
+    --font: "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
+  }
+
+  /* ── review chrome (sh-*): keep; extend product styles elsewhere ── */
+  * { box-sizing: border-box }
+  body {
+    margin: 0; padding: 0 0 40px;
+    background: var(--background, #f6f6f6); color: var(--foreground, #3a3a3a);
+    font-family: var(--font, system-ui, sans-serif);
+  }
+  .sh-bar {
+    position: sticky; top: 0; z-index: 999;
+    display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+    padding: 8px 12px; background: #191a1c; color: #d7d7d7;
+    font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  .sh-bar b, .sh-control-label { color: #8a8f98; font-weight: 500 }
+  .sh-control { display: inline-flex; gap: 5px; align-items: center }
+  .sh-bar button {
+    border: 1px solid #3a3d42; background: none; color: inherit;
+    font: inherit; padding: 2px 9px; border-radius: 99px; cursor: pointer;
+  }
+  .sh-bar select {
+    width: 170px; border: 1px solid #3a3d42; background: #232428; color: inherit;
+    font: inherit; padding: 3px 28px 3px 9px; border-radius: 7px; cursor: pointer;
+    color-scheme: dark;
+  }
+  #sh-screen { width: 190px }
+  .sh-bar button.on { background: #d7d7d7; color: #191a1c; border-color: #d7d7d7 }
+  .sh-theme { display: inline-flex; border: 1px solid #3a3d42; border-radius: 99px; overflow: hidden }
+  .sh-theme button { border: 0; border-radius: 0; padding: 2px 10px }
+  .sh-spacer { flex: 1 }
+  .sh-stage { max-width: 960px; margin: 0 auto; padding: 12px 16px 0 }
+  [hidden] { display: none !important }
+
+  /* viewport presets */
+  .sh-vp-390 .sh-stage {
+    max-width: 390px; background: var(--background, #f6f6f6);
+    border: 10px solid #191a1c; border-radius: 28px;
+    padding: 16px 12px; height: min(844px, calc(100dvh - 52px));
+    overflow-y: auto; margin-top: 12px;
+  }
+  .sh-vp-768 .sh-stage {
+    max-width: 768px; border: 1px solid #c4c4c4; border-radius: 12px;
+    padding: 16px; margin-top: 12px;
+  }
+
+  /* placeholders */
+  .wf-pic  { border-radius: 4px; background:
+             repeating-linear-gradient(45deg, #e9e9e9, #e9e9e9 6px, #f2f2f2 6px, #f2f2f2 12px) }
+  .sh-theme-dark .wf-pic { background: repeating-linear-gradient(45deg,
+             color-mix(in srgb, var(--foreground) 16%, transparent) 0 6px,
+             color-mix(in srgb, var(--foreground) 8%, transparent) 6px 12px) }
+
+  /* ── product styles (Steady) ── */
+  .app { max-width: 480px; margin: 0 auto; font-size: 15px; line-height: 1.5; color: var(--foreground) }
+  .app h1 { margin: 2px 0 0; font-size: 22px; line-height: 1.25; color: var(--ink) }
+  :where(.app) p { margin: 0 }
+  .app button { font: inherit; color: inherit; cursor: pointer }
+  .eyebrow { font-size: 13px; color: var(--muted-foreground) }
+  .head { padding: 16px 14px 14px; border-radius: 14px; margin-bottom: 12px; background: var(--sky) }
+  .head.mom { background: var(--peach) }
+  .head-top { display: flex; align-items: center; justify-content: space-between; gap: 8px }
+  .mini-btn {
+    border: 1px solid rgba(43,53,68,.28); background: rgba(255,255,255,.55); color: var(--ink);
+    border-radius: 99px; padding: 4px 12px; font-size: 13px; min-height: 32px;
+  }
+  .datebar { display: flex; align-items: center; gap: 8px; margin-top: 12px }
+  .datebar .date { flex: 1; text-align: center; font-weight: 600; color: var(--ink);
+    background: rgba(255,255,255,.6); border-radius: 8px; padding: 6px 8px }
+  .datebar button { width: 36px; height: 36px; border-radius: 8px; border: 1px solid rgba(43,53,68,.28);
+    background: rgba(255,255,255,.55); font-size: 18px; line-height: 1; color: var(--ink) }
+  .datebar button:disabled { opacity: .35; cursor: default }
+
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 12px }
+  .card h2 { margin: 0 0 8px; font-size: 16px; color: var(--ink) }
+  .sum { font-weight: 600; color: var(--ink) }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0 }
+  .stat { border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px; text-align: center; background: var(--muted) }
+  .stat small { display: block; font-size: 12px; color: var(--muted-foreground) }
+  .stat strong { font-size: 16px; color: var(--ink) }
+  .quote { background: var(--muted); border-radius: 8px; padding: 8px 10px; font-size: 14px }
+  .quote small { display: block; color: var(--muted-foreground); font-size: 12px }
+  .empty { color: var(--muted-foreground); font-size: 14px; background: var(--muted); border-radius: 8px; padding: 12px; text-align: center }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 6px }
+  .kind { border: 2px solid transparent; border-radius: 99px; padding: 6px 12px; min-height: 40px; color: var(--ink); font-size: 14px }
+  .kind[aria-pressed="true"] { border-color: var(--ink); font-weight: 700 }
+  .hint { font-size: 13px; color: var(--muted-foreground); margin: 8px 0 12px }
+  .pick label { display: block; font-size: 13px; color: var(--muted-foreground); margin-bottom: 4px }
+  .pick textarea { width: 100%; border: 1px solid var(--input); border-radius: 8px; padding: 8px 10px; font: inherit;
+    background: var(--card); color: var(--foreground); resize: none }
+  .pick textarea:focus-visible, .app button:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px }
+  .count { display: block; text-align: right; font-size: 12px; color: var(--muted-foreground); margin: 2px 0 8px }
+  .actions { display: flex; gap: 8px }
+  .btn { border: 0; border-radius: 8px; padding: 10px 16px; min-height: 44px; background: var(--sky); color: var(--ink); font-weight: 600 }
+  .btn:disabled { opacity: .45; cursor: default }
+  .btn.ghost { background: transparent; border: 1px solid var(--border); font-weight: 500 }
+  .btn.wide { flex: 1 }
+
+  .attached { display: flex; align-items: flex-start; gap: 10px; justify-content: space-between }
+  .tag { display: inline-flex; align-items: center; gap: 4px; border-radius: 99px; padding: 3px 10px; font-size: 13px; color: var(--ink); white-space: nowrap }
+  .note { font-size: 14px; margin-top: 6px }
+
+  .tasks { list-style: none; margin: 0; padding: 0 }
+  .task { border-top: 1px solid var(--border); padding: 10px 0 }
+  .task:first-child { border-top: 0 }
+  .task-row { display: flex; gap: 10px; align-items: flex-start; justify-content: space-between }
+  .task-main { min-width: 0; flex: 1 }
+  .task-title { font-weight: 600; color: var(--ink); overflow-wrap: anywhere }
+  .task-memo { font-size: 13px; color: var(--muted-foreground); overflow-wrap: anywhere }
+  .subj { display: inline-block; font-size: 12px; border-radius: 99px; padding: 1px 8px; margin-right: 6px; color: var(--ink); vertical-align: 1px }
+  .routine { font-size: 12px; color: var(--muted-foreground); margin-left: 4px }
+  .add { border: 1px dashed var(--ring); background: transparent; color: var(--ink); border-radius: 8px; padding: 6px 10px; font-size: 13px; min-height: 36px; white-space: nowrap }
+  .task .pick { margin-top: 10px; background: var(--muted); border-radius: 10px; padding: 10px }
+
+  .tabs { position: sticky; bottom: 0; display: grid; gap: 4px; background: var(--card);
+    border: 1px solid var(--border); border-radius: 14px; padding: 4px; margin-top: 16px }
+  .tabs.t4 { grid-template-columns: repeat(4, 1fr) }
+  .tabs.t2 { grid-template-columns: repeat(2, 1fr) }
+  .tab { border: 0; background: transparent; border-radius: 10px; padding: 6px 2px; min-height: 48px; font-size: 12px; color: var(--muted-foreground);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px }
+  .tab span { font-size: 18px; line-height: 1 }
+  .tab[aria-current="page"] { background: var(--sky); color: var(--ink); font-weight: 700 }
+  .tab[aria-disabled="true"] { opacity: .75 }
+
+  .board { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; justify-items: center; margin: 4px 0 10px }
+  .slot { width: 100%; max-width: 72px; aspect-ratio: 1; border-radius: 50%; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; line-height: 1.1 }
+  .slot.empty-slot { border: 2px dashed #C9C2B3; background: transparent }
+  .slot.filled { color: var(--ink); border: 1px solid rgba(43,53,68,.18) }
+  .slot .e { font-size: 26px }
+  .slot .d { font-size: 11px; margin-top: 2px }
+  .cap { text-align: center; font-size: 14px; color: var(--ink); font-weight: 600 }
+  .counts { display: flex; flex-wrap: wrap; gap: 6px }
+  .msgs { list-style: none; margin: 0; padding: 0 }
+  .msg { display: flex; gap: 10px; padding: 10px 0; border-top: 1px solid var(--border) }
+  .msg:first-child { border-top: 0 }
+  .msg .ic { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 18px; flex: none }
+  .msg .t { display: flex; justify-content: space-between; gap: 8px; font-weight: 600; color: var(--ink) }
+  .msg .t small { font-weight: 400; color: var(--muted-foreground); font-size: 12px; white-space: nowrap }
+  .msg p { font-size: 14px; overflow-wrap: anywhere }
+  .saved { font-size: 13px; color: var(--ink); background: var(--mint); border-radius: 8px; padding: 6px 10px; margin-bottom: 12px }
+</style>
+
+<header class="sh-bar">
+  <b>proto</b>
+  <label class="sh-control"><span class="sh-control-label">screen</span><select id="sh-screen"></select></label>
+  <span class="sh-spacer"></span>
+  <label class="sh-control"><span class="sh-control-label">state</span><select id="sh-state"></select></label>
+  <button id="sh-vp">vp: full (m)</button>
+  <div class="sh-theme" id="sh-theme" role="group" aria-label="theme (t)" hidden>
+    <button data-theme="light">light</button><button data-theme="dark">dark</button>
+  </div>
+</header>
+
+<main class="sh-stage">
+  <section data-screen="praise" data-title="엄마 칭찬하기" data-states="">
+    <div class="app" id="mom"></div>
+  </section>
+
+  <section data-screen="board" data-title="아이 스티커판" data-states="첫 스티커 전,한 장 완성">
+    <div class="app">
+      <header class="head" data-component="new:ChildHeader">
+        <div class="head-top">
+          <span class="eyebrow" id="b-eyebrow" style="color:var(--ink)"></span>
+          <button class="mini-btn" data-go="praise" data-component="Button">엄마</button>
+        </div>
+        <h1>칭찬 스티커판</h1>
+      </header>
+      <div class="card" data-component="Card">
+        <div class="board" id="b-slots" data-component="new:StickerBoard"></div>
+        <p class="cap" id="b-cap"></p>
+      </div>
+      <div class="card" data-component="Card">
+        <h2>받은 스티커</h2>
+        <div class="counts" id="b-counts"></div>
+      </div>
+      <div class="card" data-component="Card">
+        <h2>엄마의 한마디</h2>
+        <ul class="msgs" id="b-msgs"></ul>
+        <p class="empty" id="b-msgs-empty" hidden>아직 받은 스티커가 없어요. 엄마가 붙여 주면 여기에 모여요.</p>
+      </div>
+      <nav class="tabs t4" aria-label="아이 화면 탭" data-component="Tabs">
+        <button class="tab" aria-disabled="true" title="준비 중"><span>☀️</span>오늘</button>
+        <button class="tab" aria-disabled="true" title="준비 중"><span>🔁</span>루틴</button>
+        <button class="tab" aria-disabled="true" title="준비 중"><span>📅</span>기록</button>
+        <button class="tab" aria-current="page"><span>🌼</span>스티커</button>
+      </nav>
+    </div>
+  </section>
+</main>
+
+<script>
+  const stage = document.querySelector('.sh-stage');
+  const screens = [...stage.querySelectorAll('[data-screen]')];
+  const screenSelect = document.getElementById('sh-screen');
+  const stateSelect = document.getElementById('sh-state');
+  const vpBtn = document.getElementById('sh-vp');
+  const themeCtl = document.getElementById('sh-theme');
+  const themeBtns = [...themeCtl.querySelectorAll('button')];
+  let current = null;
+  let currentStates = [];
+
+  screens.forEach(s => {
+    const option = document.createElement('option');
+    option.textContent = s.dataset.title || s.dataset.screen;
+    option.value = s.dataset.screen;
+    screenSelect.append(option);
+  });
+  screenSelect.onchange = () => show(screenSelect.value);
+
+  function show(slug) {
+    current = screens.find(s => s.dataset.screen === slug) || screens[0];
+    screens.forEach(s => s.hidden = s !== current);
+    screenSelect.value = current.dataset.screen;
+    history.replaceState(null, '', '#' + current.dataset.screen);
+    buildStates();
+  }
+
+  function buildStates() {
+    const declared = (current.dataset.states || '').split(',').map(x => x.trim()).filter(Boolean);
+    currentStates = ['Default', ...declared.filter(name => name !== 'Default')];
+    stateSelect.innerHTML = '';
+    currentStates.forEach(name => {
+      const option = document.createElement('option');
+      option.textContent = name;
+      option.value = name;
+      stateSelect.append(option);
+    });
+    applyState('Default');
+  }
+
+  function applyState(name) {
+    const active = currentStates.includes(name) ? name : 'Default';
+    current.querySelectorAll('[data-when]').forEach(el => {
+      el.hidden = !el.dataset.when.split(',').map(x => x.trim()).includes(active);
+    });
+    stateSelect.value = active;
+    if (typeof renderBoard === 'function') renderBoard();
+  }
+  stateSelect.onchange = () => applyState(stateSelect.value);
+
+  window.prototypeShell = {
+    showScreen: show,
+    setState: applyState,
+    getScreen: () => current?.dataset.screen,
+    getState: () => stateSelect.value
+  };
+
+  const VPS = ['full', '390', '768'];
+  let vp = VPS.find(v => document.body.classList.contains('sh-vp-' + v)) || 'full';
+  function applyVp() {
+    VPS.forEach(v => document.body.classList.toggle('sh-vp-' + v, v === vp && v !== 'full'));
+    vpBtn.textContent = 'vp: ' + vp + ' (m)';
+    vpBtn.classList.toggle('on', vp !== 'full');
+  }
+  vpBtn.onclick = () => { vp = VPS[(VPS.indexOf(vp) + 1) % VPS.length]; applyVp(); };
+  applyVp();
+
+  const hasDark = [...document.styleSheets].some(sheet => {
+    try {
+      return [...sheet.cssRules].some(rule => (rule.selectorText || '')
+        .split(',').some(part => /\.sh-theme-dark$/.test(part.trim())));
+    } catch { return false }
+  });
+  let dark = false;
+  function applyTheme() {
+    document.documentElement.classList.toggle('sh-theme-dark', dark);
+    document.body.classList.toggle('sh-theme-dark', dark);
+    themeBtns.forEach(b => b.classList.toggle('on', (b.dataset.theme === 'dark') === dark));
+  }
+  themeCtl.hidden = !hasDark;
+  themeBtns.forEach(b => b.onclick = () => { dark = b.dataset.theme === 'dark'; applyTheme(); });
+  applyTheme();
+
+  addEventListener('keydown', e => {
+    if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+    const i = screens.indexOf(current);
+    if (e.key === 'ArrowRight') show(screens[(i + 1) % screens.length].dataset.screen);
+    if (e.key === 'ArrowLeft') show(screens[(i - 1 + screens.length) % screens.length].dataset.screen);
+    if (e.key === 'm') vpBtn.click();
+    if (e.key === 't' && !themeCtl.hidden) { dark = !dark; applyTheme(); }
+  });
+
+  addEventListener('hashchange', () => show(location.hash.slice(1)));
+</script>
+
+<script>
+  /* ───────── Steady 프로토타입: 더미 데이터와 화면 동작 ───────── */
+  document.body.classList.add('sh-vp-390');
+
+  const KINDS = {
+    careful: { emoji: '🔍', name: '꼼꼼해요',      color: 'var(--sky)',      hint: '메모를 남기거나 다시 확인했을 때' },
+    finish:  { emoji: '🌱', name: '끝까지 했어요',  color: 'var(--mint)',     hint: '어려운 걸 끝냈을 때' },
+    self:    { emoji: '✋', name: '스스로 했어요',  color: 'var(--butter)',   hint: '말하지 않아도 루틴을 지켰을 때' },
+    grow:    { emoji: '📈', name: '많이 늘었어요',  color: 'var(--peach)',    hint: '지난주보다 나아졌을 때' },
+    best:    { emoji: '🌟', name: '최고의 하루',    color: 'var(--lavender)', hint: '오늘 할 일을 모두 완료했을 때' }
+  };
+  const ORDER = ['careful', 'finish', 'self', 'grow', 'best'];
+  const SUBJ = { 국어: 'var(--peach)', 수학: 'var(--sky)', 영어: 'var(--lavender)', 과학: 'var(--mint)', 독서: 'var(--butter)', 기타: 'var(--gray-chip)' };
+  const MOODS = ['😣', '😐', '🙂', '😊', '😄'];
+
+  /* 받은 스티커(아이 스티커판과 엄마 화면이 같이 읽는다). key가 있으면 엄마 화면의 대상과 이어진다 */
+  let records = [
+    { d: '12/2',  kind: 'careful', note: '단어장에 뜻을 두 번 확인했구나. 정말 꼼꼼해요!' },
+    { d: '12/3',  kind: 'finish',  note: '어려운 분수 단원을 끝까지 풀었네' },
+    { d: '12/4',  kind: 'self',    note: '' },
+    { d: '12/5',  kind: 'careful', note: '' },
+    { d: '12/7',  kind: 'finish',  note: '긴 글 읽기를 끝까지 했어요' },
+    { d: '12/8',  kind: 'grow',    note: '지난주보다 독서 시간이 늘었네. 멋져!', key: 't:12-08:b' },
+    { d: '12/8',  kind: 'self',    note: '', key: 't:12-08:a' },
+    { d: '12/9',  kind: 'best',    note: '오늘은 정말 최고의 하루였어!', key: 'r:12-09' },
+    { d: '12/10', kind: 'careful', note: '틀린 단어를 다시 확인했네. 꼼꼼해요!', key: 't:12-10:1' }
+  ];
+  const EXTRA = [
+    { d: '12/10', kind: 'finish', note: '' }, { d: '12/10', kind: 'self', note: '' }, { d: '12/10', kind: 'grow', note: '' }
+  ];
+
+  const DAYS = [
+    { id: '12-08', label: '12월 8일 (화)', short: '12월 8일', planned: 6, reflection: null, tasks: [
+      { id: 'a', title: '국어 독해 문제집 3쪽', subject: '국어', memo: '', routine: true },
+      { id: 'b', title: '어린 왕자 1~2장 읽기', subject: '독서', memo: '', routine: true },
+      { id: 'c', title: '영어 단어 30개 외우기', subject: '영어', memo: '', routine: true },
+      { id: 'd', title: '수학 문제집 18~19쪽', subject: '수학', memo: '', routine: false }
+    ] },
+    { id: '12-09', label: '12월 9일 (수)', short: '12월 9일', planned: 5, tasks: [
+      { id: '1', title: '영어 단어 35개 외우기', subject: '영어', memo: 'Day 11', routine: true },
+      { id: '2', title: '수학 선행 인강 중1 1단원 · 강의 4~6번', subject: '수학', memo: '', routine: false },
+      { id: '3', title: '어린 왕자 3장 읽기', subject: '독서', memo: '', routine: true },
+      { id: '4', title: '국어 독해 문제집 2쪽', subject: '국어', memo: '', routine: true },
+      { id: '5', title: '과학 교과서 요약 노트', subject: '과학', memo: '', routine: false }
+    ], reflection: { focus: 5, under: 4, mood: 4, good: '오늘 계획한 걸 하나도 안 빼먹고 다 했어요' } },
+    { id: '12-10', label: '12월 10일 (목)', short: '12월 10일', planned: 8, tasks: [
+      { id: '1', title: '영어 단어 40개 외우기', subject: '영어', memo: 'Day 12 · 틀린 단어 5개 다시 확인', routine: true },
+      { id: '2', title: '수학 선행 인강 중1 1단원 소인수분해 · 강의 7~9번 듣고 문제 풀기', subject: '수학', memo: '9번 강의 문제 풀이는 내일 다시 해 보기', routine: false },
+      { id: '3', title: '어린 왕자 3장 읽기', subject: '독서', memo: '', routine: true },
+      { id: '4', title: '국어 독해 문제집 2쪽', subject: '국어', memo: '', routine: true },
+      { id: '5', title: '지구와 달 요약 노트', subject: '과학', memo: '', routine: false },
+      { id: '6', title: '피아노 연습 20분', subject: '기타', memo: '', routine: true }
+    ], reflection: { focus: 4, under: 3, mood: 3, good: '영단어 40개를 끝까지 외웠어요' } }
+  ];
+
+  let dayIdx = 2, openKey = null, justSaved = '';
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const recOf = key => records.find(r => r.key === key);
+  const tag = (kind) => `<span class="tag" style="background:${KINDS[kind].color}">${KINDS[kind].emoji} ${KINDS[kind].name}</span>`;
+
+  function pickHtml(key, rec) {
+    const k = rec ? rec.kind : '';
+    return `<div class="pick" data-form="${key}" data-kind="${k}" data-component="new:StickerPicker">
+      <div class="chips" role="radiogroup" aria-label="칭찬 스티커 고르기">
+        ${ORDER.map(id => `<button type="button" class="kind" role="radio" data-kind="${id}" aria-pressed="${k === id}" style="background:${KINDS[id].color}">${KINDS[id].emoji} ${KINDS[id].name}</button>`).join('')}
+      </div>
+      <p class="hint">${k ? KINDS[k].hint : '스티커를 하나 골라 주세요'}</p>
+      <label for="n-${key}">한마디 (선택)</label>
+      <textarea id="n-${key}" rows="2" maxlength="100" placeholder="아이에게 남길 한마디">${esc(rec ? rec.note : '')}</textarea>
+      <span class="count">${rec ? rec.note.length : 0}/100</span>
+      <div class="actions">
+        <button type="button" class="btn wide" data-act="submit" ${k ? '' : 'disabled'}>${rec ? '스티커 바꾸기' : '스티커 붙이기'}</button>
+        ${rec || key.startsWith('t:') ? '<button type="button" class="btn ghost" data-act="cancel">닫기</button>' : ''}
+      </div>
+    </div>`;
+  }
+
+  function renderMom() {
+    const day = DAYS[dayIdx];
+    const done = day.tasks.length, pct = Math.round(done / day.planned * 100);
+    const rKey = 'r:' + day.id, rRec = recOf(rKey);
+    let refl;
+    if (!day.reflection) {
+      refl = `<p class="empty">이 날은 하루 돌아보기를 쓰지 않았어요. 완료한 할 일에는 스티커를 붙일 수 있어요.</p>`;
+    } else {
+      const r = day.reflection;
+      refl = `<p class="sum">${day.planned}개 중 ${done}개 완료 · ${pct}%</p>
+        <div class="stats">
+          <div class="stat"><small>집중</small><strong>${r.focus}/5</strong></div>
+          <div class="stat"><small>이해</small><strong>${r.under}/5</strong></div>
+          <div class="stat"><small>기분</small><strong>${MOODS[r.mood]}</strong></div>
+        </div>
+        <p class="quote"><small>잘한 점</small>${esc(r.good)}</p>
+        <div style="margin-top:12px">
+        ${rRec && openKey !== rKey
+          ? `<div class="attached"><div>${tag(rRec.kind)}${rRec.note ? `<p class="note">“${esc(rRec.note)}”</p>` : ''}</div><button class="add" data-act="open" data-key="${rKey}">바꾸기</button></div>`
+          : pickHtml(rKey, rRec)}
+        </div>`;
+    }
+    const tasks = day.tasks.map(t => {
+      const key = `t:${day.id}:${t.id}`, rec = recOf(key);
+      return `<li class="task" data-component="Card">
+        <div class="task-row">
+          <div class="task-main">
+            <div class="task-title"><span class="subj" style="background:${SUBJ[t.subject]}">${t.subject}</span>${esc(t.title)}${t.routine ? '<span class="routine">🔁 루틴</span>' : ''}</div>
+            ${t.memo ? `<div class="task-memo">${esc(t.memo)}</div>` : ''}
+          </div>
+          ${rec ? `<button class="tag" style="background:${KINDS[rec.kind].color};border:0" data-act="open" data-key="${key}" aria-label="${KINDS[rec.kind].name} 스티커 바꾸기">${KINDS[rec.kind].emoji} ${KINDS[rec.kind].name}</button>`
+                : `<button class="add" data-act="open" data-key="${key}">누르면 붙이기</button>`}
+        </div>
+        ${rec && rec.note && openKey !== key ? `<p class="note">“${esc(rec.note)}”</p>` : ''}
+        ${openKey === key ? pickHtml(key, rec) : ''}
+      </li>`;
+    }).join('');
+    document.getElementById('mom').innerHTML = `
+      <header class="head mom" data-component="new:MomHeader">
+        <div class="head-top"><span class="eyebrow" style="color:var(--ink)">엄마 화면 · ${day.short}</span></div>
+        <h1>칭찬하기</h1>
+        <div class="datebar">
+          <button data-act="prev" aria-label="전날" ${dayIdx === 0 ? 'disabled' : ''}>‹</button>
+          <div class="date">${day.label}</div>
+          <button data-act="next" aria-label="다음 날" ${dayIdx === DAYS.length - 1 ? 'disabled' : ''}>›</button>
+        </div>
+      </header>
+      ${justSaved ? `<p class="saved" role="status">${justSaved}</p>` : ''}
+      <div class="card" data-component="Card"><h2>하루 돌아보기</h2>${refl}</div>
+      <div class="card" data-component="Card"><h2>완료한 할 일 · ${done}개</h2><ul class="tasks">${tasks}</ul></div>
+      <nav class="tabs t2" aria-label="엄마 화면 탭" data-component="Tabs">
+        <button class="tab" aria-current="page"><span>💌</span>칭찬하기</button>
+        <button class="tab" data-go="board"><span>📘</span>아이 화면</button>
+      </nav>`;
+  }
+
+  const mom = document.getElementById('mom');
+  mom.addEventListener('click', e => {
+    const kind = e.target.closest('.kind');
+    if (kind) {
+      const form = kind.closest('[data-form]');
+      form.dataset.kind = kind.dataset.kind;
+      form.querySelectorAll('.kind').forEach(b => b.setAttribute('aria-pressed', b === kind));
+      form.querySelector('.hint').textContent = KINDS[kind.dataset.kind].hint;
+      form.querySelector('[data-act="submit"]').disabled = false;
+      return;
+    }
+    const go = e.target.closest('[data-go]');
+    if (go) { justSaved = ''; return prototypeShell.showScreen(go.dataset.go); }
+    const btn = e.target.closest('[data-act]');
+    if (!btn) return;
+    const act = btn.dataset.act;
+    if (act === 'prev') { dayIdx--; openKey = null; justSaved = ''; renderMom(); }
+    else if (act === 'next') { dayIdx++; openKey = null; justSaved = ''; renderMom(); }
+    else if (act === 'open') { openKey = btn.dataset.key; justSaved = ''; renderMom(); mom.querySelector(`[data-form="${openKey}"] textarea`)?.focus(); }
+    else if (act === 'cancel') { openKey = null; renderMom(); }
+    else if (act === 'submit') {
+      const form = btn.closest('[data-form]'), key = form.dataset.form;
+      const note = form.querySelector('textarea').value.trim();
+      const rec = recOf(key);
+      if (rec) { rec.kind = form.dataset.kind; rec.note = note; justSaved = '스티커를 바꿨어요.'; }
+      else { records.push({ d: DAYS[dayIdx].short.replace('월 ', '/').replace('일', ''), kind: form.dataset.kind, note, key }); justSaved = '스티커를 붙였어요. 아이 스티커판에 한 칸이 채워져요.'; }
+      openKey = null; renderMom();
+    }
+  });
+  mom.addEventListener('input', e => {
+    if (e.target.matches('textarea')) e.target.closest('.pick').querySelector('.count').textContent = e.target.value.length + '/100';
+  });
+  document.querySelector('[data-screen="board"]').addEventListener('click', e => {
+    const go = e.target.closest('[data-go]');
+    if (go) prototypeShell.showScreen(go.dataset.go);
+  });
+
+  function renderBoard() {
+    const st = prototypeShell.getState();
+    const list = st === '첫 스티커 전' ? [] : st === '한 장 완성' ? [...records, ...EXTRA].slice(0, 12) : records;
+    const n = list.length;
+    const filled = n === 0 ? 0 : ((n - 1) % 12) + 1;
+    const sheet = list.slice(n - filled);
+    document.getElementById('b-eyebrow').textContent = `12월 · ${n}개 받음`;
+    document.getElementById('b-slots').innerHTML = Array.from({ length: 12 }, (_, i) => {
+      const r = sheet[i];
+      return r ? `<div class="slot filled" style="background:${KINDS[r.kind].color}" role="img" aria-label="${KINDS[r.kind].name}, ${r.d}"><span class="e">${KINDS[r.kind].emoji}</span><span class="d">${r.d}</span></div>`
+               : `<div class="slot empty-slot" aria-hidden="true"></div>`;
+    }).join('');
+    document.getElementById('b-cap').textContent = n === 0 ? '12칸을 채우면 한 장 완성 · 12칸 남았어요'
+      : filled === 12 ? '한 장을 완성했어요 · 다음 스티커부터 새 장이에요'
+      : `12칸을 채우면 한 장 완성 · ${12 - filled}칸 남았어요`;
+    document.getElementById('b-counts').innerHTML = ORDER.map(id =>
+      `<span class="tag" style="background:${KINDS[id].color}">${KINDS[id].emoji} ${KINDS[id].name} ${list.filter(r => r.kind === id).length}</span>`).join('');
+    const recent = [...list].reverse().slice(0, 5);
+    document.getElementById('b-msgs').innerHTML = recent.map(r => `<li class="msg">
+      <span class="ic" style="background:${KINDS[r.kind].color}">${KINDS[r.kind].emoji}</span>
+      <div style="min-width:0;flex:1"><div class="t"><span>${KINDS[r.kind].name}</span><small>${r.d.replace('/', '월 ')}일</small></div>
+      ${r.note ? `<p>“${esc(r.note)}” — 엄마</p>` : ''}</div></li>`).join('');
+    document.getElementById('b-msgs-empty').hidden = n !== 0;
+  }
+
+  renderMom();
+  renderBoard();
+  new MutationObserver(renderBoard).observe(stateSelect, { childList: true });
+  show(location.hash.slice(1));
+</script>

@@ -6,6 +6,7 @@ Sources:
 - 용어: [GLOSSARY.md](../../../GLOSSARY.md) ("할 일", "칭찬 스티커", "엄마 화면", "스티커판", "새 스티커")
 - 화면 구성 원칙: [docs/decisions/ui-composition.md](../../decisions/ui-composition.md) (shadcn 구성, semantic token, 상태 설계, 좁은 화면 규칙)
 - 화면 규칙(용어·디자인·날짜·계정): [CLAUDE.md](../../../CLAUDE.md)
+- 승인된 화면 참고: [prototype.html](prototype.html) (엄마 "칭찬하기" 화면과 아이 "스티커판" 화면의 구성, 스티커 선택·한마디 입력 방식, 12칸 판과 "첫 스티커 전"·"한 장 완성" 상태를 정한다. 폰 폭 390px 기준이다. PIN 입력, 오늘 화면의 "새 스티커가 왔어요", 월간 달력의 🌼는 담지 않았으므로 이 Spec의 문장이 기준이다)
 
 이 Spec은 기능 1~4(오늘 할 일, 루틴, 하루 돌아보기, 주간·월간 기록)와 Supabase 로그인·서버 저장이 먼저 구현된 상태를 전제로 한다. 이들은 아직 Spec 폴더가 없어 `Blocked by:` 줄을 쓰지 않았다. 각 폴더가 생기면 이 줄을 추가한다.
 
