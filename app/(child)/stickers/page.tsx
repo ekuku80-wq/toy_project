@@ -1,5 +1,5 @@
-import { ComingSoon } from "@/components/coming-soon";
+import { StickerBoardScreen } from "@/components/stickers/sticker-board-screen";
 
 export default function StickersPage() {
-  return <ComingSoon title="칭찬 스티커" />;
+  return <StickerBoardScreen />;
 }
