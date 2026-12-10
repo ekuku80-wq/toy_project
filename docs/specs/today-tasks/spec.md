@@ -2,6 +2,7 @@
 
 Sources:
 - 기능 정의: [docs/proposal.md](../../proposal.md)의 "기능 1 · 오늘 할 일" (화면 구성, 범위, 완료 기준의 출처)
+- 승인된 화면: [prototype.html](./prototype.html) (오늘 할 일 화면, 빈 상태, "준비 중" 탭 화면의 모양과 동작 기준. 더미 데이터이며 구현 코드가 아니다)
 - 앱 전체 전제: [PRODUCT.md](../../../PRODUCT.md) (이 작업이 다루지 않는 부분은 아래 미룬 결정 참조)
 - 용어: [GLOSSARY.md](../../../GLOSSARY.md) ("할 일")
 - 화면 구성 원칙: [docs/decisions/ui-composition.md](../../decisions/ui-composition.md) (shadcn 구성, semantic token, 상태 설계, 좁은 화면 규칙)

@@ -1,0 +1,466 @@
+<!--
+  prototype shell: the review chrome every prototype starts from.
+
+  Keep this comment in the prototype you grow from here: it is the contract,
+  and later turns work from that file rather than from this one.
+
+  Contract (extend product screens; keep the review shell):
+  - Product:  .sh-stage contains only end-user product UI. Keep review notes,
+               rationale, instructions, and approval controls in conversation.
+  - Screens:  <section data-screen="slug" data-title="Label"> inside .sh-stage.
+               The selector, arrow keys, and #hash routing build themselves.
+               Use one option per product destination or distinct surface,
+               named by its product role. Keep baselines, variants, comparison
+               labels, steps, indexes, and progress out of names and states.
+               Links may use href="#slug".
+  - States:   "Default" is automatic. A screen declares only representative
+               presets in data-states="Empty,Error". Use natural, screen-specific
+               names. Reserve presets for important multi-step results, forced
+               data or errors, or materially different structure; keep one-click
+               and transient states as interactions. Use data-when="Empty" on
+               preset-only elements. Call prototypeShell.setState("Name") on
+               entry and setState("Default") on exit, including when repeated
+               actions cross a preset condition.
+  - Viewport: "vp (m)" cycles full / 390 / 768. The 390 preset is a
+               fixed-height, internally scrolling phone frame. Start a
+               mobile-first prototype by adding class="sh-vp-390" to <body>
+               (or a bootstrap classList.add before the chrome script runs).
+  - Pinning:  keep in-frame bars (tab bars, CTAs) inside the phone with
+               position: sticky; position: fixed pins to the browser window.
+  - Tokens:   replace the project-tokens block with project tokens copied
+               verbatim. Map differing names to --background, --foreground, and
+               --font afterwards; replace network fonts with a system stack and
+               note that substitution. Without a design system, keep this
+               palette as the finished style. When the project ships dark
+               tokens, copy them under .sh-theme-dark, which the shell sets
+               on both the root element and body, so :root.sh-theme-dark and
+               body.sh-theme-dark work too. A .dark class or a
+               prefers-color-scheme media query copied verbatim would follow
+               the reviewer's system instead of the toggle.
+  - Theme:    the light / dark switch (t) changes the product surface only.
+               It appears only when a .sh-theme-dark rule declares dark tokens,
+               so a prototype without them carries no theme control. Prototypes
+               always load light; the review bar keeps its own dark styling in
+               both themes so it still reads as chrome.
+  - Placeholders: .wf-pic stands in for pictures the prototype has no real
+               files for. Use real text everywhere text belongs.
+
+  - Chrome:   Keep exactly the screen selector, selected-screen state selector,
+               viewport cycle, and theme toggle.
+
+  Self-contained by design: no build, no framework, no network.
+
+  Project notes: tokens copied from app/globals.css :root (light). The project's
+  .dark block is the old preset palette and the design is a single pastel theme,
+  so no .sh-theme-dark is declared. The project font (Oxanium via next/font) is
+  replaced with a system stack here.
+-->
+<meta charset="utf-8">
+<title>Prototype</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  /* ── project tokens: copied from app/globals.css :root ── */
+  :root {
+    --background: #FBF9F5;
+    --foreground: #3E4A5B;
+    --card: #FFFFFF;
+    --card-foreground: #3E4A5B;
+    --popover: #FFFFFF;
+    --popover-foreground: #3E4A5B;
+    --primary: #A9C9E8;
+    --primary-foreground: #2B3544;
+    --secondary: #DCD5F3;
+    --secondary-foreground: #2B3544;
+    --muted: #F3EFE7;
+    --muted-foreground: #5B6778;
+    --accent: #FBEAB0;
+    --accent-foreground: #2B3544;
+    --destructive: oklch(0.577 0.245 27.325);
+    --border: #E6E0D4;
+    --input: #E6E0D4;
+    --ring: #7FA9D3;
+    --chart-1: #A9C9E8;
+    --chart-2: #C4E6D4;
+    --chart-3: #FBEAB0;
+    --chart-4: #F8D3C2;
+    --chart-5: #DCD5F3;
+    --radius: 0.45rem;
+    --font: system-ui, -apple-system, "Segoe UI", "Malgun Gothic", sans-serif;
+  }
+
+  /* ── review chrome (sh-*): keep; extend product styles elsewhere ── */
+  * { box-sizing: border-box }
+  body {
+    margin: 0; padding: 0 0 40px;
+    background: var(--background, #f6f6f6); color: var(--foreground, #3a3a3a);
+    font-family: var(--font, system-ui, sans-serif);
+  }
+  .sh-bar {
+    position: sticky; top: 0; z-index: 999;
+    display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+    padding: 8px 12px; background: #191a1c; color: #d7d7d7;
+    font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  .sh-bar b, .sh-control-label { color: #8a8f98; font-weight: 500 }
+  .sh-control { display: inline-flex; gap: 5px; align-items: center }
+  .sh-bar button {
+    border: 1px solid #3a3d42; background: none; color: inherit;
+    font: inherit; padding: 2px 9px; border-radius: 99px; cursor: pointer;
+  }
+  .sh-bar select {
+    width: 170px; border: 1px solid #3a3d42; background: #232428; color: inherit;
+    font: inherit; padding: 3px 28px 3px 9px; border-radius: 7px; cursor: pointer;
+    color-scheme: dark;
+  }
+  #sh-screen { width: 190px }
+  .sh-bar button.on { background: #d7d7d7; color: #191a1c; border-color: #d7d7d7 }
+  .sh-theme { display: inline-flex; border: 1px solid #3a3d42; border-radius: 99px; overflow: hidden }
+  .sh-theme button { border: 0; border-radius: 0; padding: 2px 10px }
+  .sh-spacer { flex: 1 }
+  .sh-stage { max-width: 960px; margin: 0 auto; padding: 12px 16px 0 }
+  [hidden] { display: none !important }
+
+  /* viewport presets */
+  .sh-vp-390 .sh-stage {
+    max-width: 390px; background: var(--background, #f6f6f6);
+    border: 10px solid #191a1c; border-radius: 28px;
+    padding: 16px 12px; height: min(844px, calc(100dvh - 52px));
+    overflow-y: auto; margin-top: 12px;
+  }
+  .sh-vp-768 .sh-stage {
+    max-width: 768px; border: 1px solid #c4c4c4; border-radius: 12px;
+    padding: 16px; margin-top: 12px;
+  }
+
+  /* placeholders */
+  .wf-pic  { border-radius: 4px; background:
+             repeating-linear-gradient(45deg, #e9e9e9, #e9e9e9 6px, #f2f2f2 6px, #f2f2f2 12px) }
+
+  /* ── product styles (오늘 할 일) ── */
+  .app { max-width: 480px; margin: 0 auto; display: flex; flex-direction: column; min-height: 100%; }
+  .app button, .app input, .app textarea { font: inherit; color: inherit }
+  .head { padding: 4px 4px 12px }
+  .head .date { font-size: 13px; color: var(--muted-foreground) }
+  .head h1 { margin: 2px 0 0; font-size: 24px; letter-spacing: -.01em }
+  .summary { background: var(--card); border: 1px solid var(--border); border-radius: calc(var(--radius) * 1.4); padding: 14px; }
+  .summary-row { display: flex; align-items: center; justify-content: space-between; gap: 8px }
+  .summary strong { font-size: 18px }
+  .summary .pct { color: var(--muted-foreground); font-weight: 500 }
+  .streak { background: var(--chart-3); color: var(--accent-foreground); border-radius: 99px; padding: 3px 10px; font-size: 12px; font-weight: 600; white-space: nowrap }
+  .bar { height: 8px; border-radius: 99px; background: var(--muted); margin-top: 12px; overflow: hidden }
+  .bar > i { display: block; height: 100%; background: var(--chart-2); border-radius: 99px; transition: width .2s }
+  .zone { margin-top: 18px }
+  .zone h2 { margin: 0 0 8px 4px; font-size: 13px; color: var(--muted-foreground); font-weight: 600 }
+  .task { display: flex; align-items: flex-start; gap: 10px; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 11px 12px; margin-bottom: 8px }
+  .check { flex: none; width: 24px; height: 24px; margin-top: 1px; border-radius: 6px; border: 1.5px solid var(--ring); background: var(--card); cursor: pointer; display: grid; place-items: center; padding: 0; font-size: 15px; line-height: 1 }
+  .task.done .check { background: var(--chart-2); border-color: var(--chart-2) }
+  .task .body { flex: 1; min-width: 0 }
+  .task .title { font-size: 15px; font-weight: 600; overflow-wrap: anywhere }
+  .task.done .title { text-decoration: line-through; color: var(--muted-foreground); font-weight: 500 }
+  .task .memo { margin-top: 2px; font-size: 12px; color: var(--muted-foreground); overflow-wrap: anywhere }
+  .task.done .memo { opacity: .7 }
+  .side { display: flex; flex-direction: column; align-items: flex-end; gap: 6px }
+  .chip { border-radius: 99px; padding: 2px 9px; font-size: 12px; font-weight: 600; white-space: nowrap; color: #2B3544 }
+  .s-국어 { background: var(--chart-4) } .s-수학 { background: var(--chart-1) } .s-영어 { background: var(--chart-5) }
+  .s-과학 { background: var(--chart-2) } .s-독서 { background: var(--chart-3) } .s-기타 { background: #E4E4E4 }
+  .app .del { border: 0; background: none; color: var(--muted-foreground); font-size: 12px; cursor: pointer; padding: 0 }
+  .app .del:hover { text-decoration: underline }
+  .add-btn { margin-top: 16px; width: 100%; border: 1.5px dashed var(--ring); background: none; border-radius: var(--radius); padding: 12px; font-weight: 600; cursor: pointer; color: var(--foreground) }
+  .form { margin-top: 16px; background: var(--card); border: 1px solid var(--border); border-radius: calc(var(--radius) * 1.4); padding: 14px; display: grid; gap: 12px }
+  .form label.f { display: grid; gap: 6px; font-size: 13px; font-weight: 600 }
+  .form input[type=text] { border: 1px solid var(--input); border-radius: var(--radius); padding: 9px 10px; background: var(--background); width: 100% }
+  .form input[type=text]:focus { outline: 2px solid var(--ring); outline-offset: 1px }
+  .opts { display: flex; flex-wrap: wrap; gap: 6px }
+  .opt { border: 1px solid var(--input); background: var(--card); border-radius: 99px; padding: 5px 12px; font-size: 13px; cursor: pointer }
+  .opt.on { background: var(--primary); border-color: var(--primary); color: var(--primary-foreground); font-weight: 600 }
+  .form .err { color: var(--muted-foreground); font-size: 12px; min-height: 0 }
+  .actions { display: flex; gap: 8px }
+  .btn { flex: 1; border: 0; border-radius: var(--radius); padding: 11px; font-weight: 700; cursor: pointer }
+  .btn.primary { background: var(--primary); color: var(--primary-foreground) }
+  .btn.ghost { background: var(--muted); color: var(--foreground); flex: 0 0 90px }
+  .empty { margin-top: 18px; text-align: center; background: var(--card); border: 1px dashed var(--border); border-radius: calc(var(--radius) * 1.4); padding: 28px 16px }
+  .empty b { display: block; font-size: 16px; margin-bottom: 4px }
+  .empty span { font-size: 13px; color: var(--muted-foreground) }
+  .soon { margin: auto; text-align: center; padding: 60px 16px }
+  .soon h1 { font-size: 22px; margin: 0 0 6px }
+  .soon p { margin: 0; color: var(--muted-foreground); font-size: 14px }
+  .grow { flex: 1; display: flex; flex-direction: column }
+  .tabs { position: sticky; bottom: -16px; margin: 20px -12px -16px; background: var(--card); border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(4, 1fr); padding: 6px 4px 8px }
+  .sh-vp-full .tabs, body:not(.sh-vp-390):not(.sh-vp-768) .tabs { margin-left: 0; margin-right: 0; bottom: 0 }
+  .tab { text-align: center; text-decoration: none; color: var(--muted-foreground); font-size: 12px; padding: 6px 2px; border-radius: var(--radius); display: grid; gap: 2px }
+  .tab .ic { font-size: 18px }
+  .tab.on { background: var(--primary); color: var(--primary-foreground); font-weight: 700 }
+</style>
+
+<header class="sh-bar">
+  <b>proto</b>
+  <label class="sh-control"><span class="sh-control-label">screen</span><select id="sh-screen"></select></label>
+  <span class="sh-spacer"></span>
+  <label class="sh-control"><span class="sh-control-label">state</span><select id="sh-state"></select></label>
+  <button id="sh-vp">vp: full (m)</button>
+  <div class="sh-theme" id="sh-theme" role="group" aria-label="theme (t)" hidden>
+    <button data-theme="light">light</button><button data-theme="dark">dark</button>
+  </div>
+</header>
+
+<main class="sh-stage">
+  <section data-screen="today" data-title="오늘 할 일" data-states="비어 있음">
+    <div class="app" data-component="Shell">
+      <div class="grow">
+        <header class="head">
+          <div class="date">12월 10일 수요일</div>
+          <h1>오늘 할 일</h1>
+        </header>
+
+        <div data-when="Default">
+          <div class="summary" data-component="Card">
+            <div class="summary-row">
+              <strong id="sum-text">8개 중 5개 완료 <span class="pct" id="sum-pct">· 63%</span></strong>
+              <span class="streak" id="streak" data-component="Badge">꾸준히 5일째</span>
+            </div>
+            <div class="bar" data-component="Progress"><i id="bar-fill" style="width:63%"></i></div>
+          </div>
+          <div id="zones"></div>
+        </div>
+
+        <div class="empty" data-when="비어 있음" data-component="Empty">
+          <b>오늘 할 일이 아직 없어요</b>
+          <span>아래 버튼으로 오늘 할 공부를 추가해 보세요.</span>
+        </div>
+
+        <div id="add-area"></div>
+      </div>
+      <nav class="tabs" data-component="Tabs" id="tabs-today"></nav>
+    </div>
+  </section>
+
+  <section data-screen="soon" data-title="준비 중 탭">
+    <div class="app" data-component="Shell">
+      <div class="grow">
+        <div class="soon" data-component="Empty">
+          <h1 id="soon-title">루틴</h1>
+          <p>준비 중이에요. 조금만 기다려 주세요.</p>
+        </div>
+      </div>
+      <nav class="tabs" data-component="Tabs" id="tabs-soon"></nav>
+    </div>
+  </section>
+</main>
+
+<script>
+  const stage = document.querySelector('.sh-stage');
+  const screens = [...stage.querySelectorAll('[data-screen]')];
+  const screenSelect = document.getElementById('sh-screen');
+  const stateSelect = document.getElementById('sh-state');
+  const vpBtn = document.getElementById('sh-vp');
+  const themeCtl = document.getElementById('sh-theme');
+  const themeBtns = [...themeCtl.querySelectorAll('button')];
+  let current = null;
+  let currentStates = [];
+
+  screens.forEach(s => {
+    const option = document.createElement('option');
+    option.textContent = s.dataset.title || s.dataset.screen;
+    option.value = s.dataset.screen;
+    screenSelect.append(option);
+  });
+  screenSelect.onchange = () => show(screenSelect.value);
+
+  function show(slug) {
+    current = screens.find(s => s.dataset.screen === slug) || screens[0];
+    screens.forEach(s => s.hidden = s !== current);
+    screenSelect.value = current.dataset.screen;
+    history.replaceState(null, '', '#' + current.dataset.screen);
+    buildStates();
+  }
+
+  function buildStates() {
+    const declared = (current.dataset.states || '').split(',').map(x => x.trim()).filter(Boolean);
+    currentStates = ['Default', ...declared.filter(name => name !== 'Default')];
+    stateSelect.innerHTML = '';
+    currentStates.forEach(name => {
+      const option = document.createElement('option');
+      option.textContent = name;
+      option.value = name;
+      stateSelect.append(option);
+    });
+    applyState('Default');
+  }
+
+  function applyState(name) {
+    const active = currentStates.includes(name) ? name : 'Default';
+    current.querySelectorAll('[data-when]').forEach(el => {
+      el.hidden = !el.dataset.when.split(',').map(x => x.trim()).includes(active);
+    });
+    stateSelect.value = active;
+  }
+  stateSelect.onchange = () => applyState(stateSelect.value);
+
+  window.prototypeShell = {
+    showScreen: show,
+    setState: applyState,
+    getScreen: () => current?.dataset.screen,
+    getState: () => stateSelect.value
+  };
+
+  document.body.classList.add('sh-vp-390');
+  const VPS = ['full', '390', '768'];
+  let vp = VPS.find(v => document.body.classList.contains('sh-vp-' + v)) || 'full';
+  function applyVp() {
+    VPS.forEach(v => document.body.classList.toggle('sh-vp-' + v, v === vp && v !== 'full'));
+    vpBtn.textContent = 'vp: ' + vp + ' (m)';
+    vpBtn.classList.toggle('on', vp !== 'full');
+  }
+  vpBtn.onclick = () => { vp = VPS[(VPS.indexOf(vp) + 1) % VPS.length]; applyVp(); };
+  applyVp();
+
+  const hasDark = [...document.styleSheets].some(sheet => {
+    try {
+      return [...sheet.cssRules].some(rule => (rule.selectorText || '')
+        .split(',').some(part => /\.sh-theme-dark$/.test(part.trim())));
+    } catch { return false }
+  });
+  let dark = false;
+  function applyTheme() {
+    document.documentElement.classList.toggle('sh-theme-dark', dark);
+    document.body.classList.toggle('sh-theme-dark', dark);
+    themeBtns.forEach(b => b.classList.toggle('on', (b.dataset.theme === 'dark') === dark));
+  }
+  themeCtl.hidden = !hasDark;
+  themeBtns.forEach(b => b.onclick = () => { dark = b.dataset.theme === 'dark'; applyTheme(); });
+  applyTheme();
+
+  addEventListener('keydown', e => {
+    if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+    const i = screens.indexOf(current);
+    if (e.key === 'ArrowRight') show(screens[(i + 1) % screens.length].dataset.screen);
+    if (e.key === 'ArrowLeft') show(screens[(i - 1 + screens.length) % screens.length].dataset.screen);
+    if (e.key === 'm') vpBtn.click();
+    if (e.key === 't' && !themeCtl.hidden) { dark = !dark; applyTheme(); }
+  });
+
+  addEventListener('hashchange', () => show(location.hash.slice(1)));
+</script>
+
+<script>
+  /* ── 오늘 할 일 prototype behavior (dummy data only) ── */
+  const SUBJECTS = ['국어', '수학', '영어', '과학', '독서', '기타'];
+  const ZONES = ['아침', '오후', '저녁'];
+  const SAMPLE = [
+    { id: 1, title: '영단어 외우기', subject: '영어', zone: '아침', memo: 'Day 12 · 30개', done: true },
+    { id: 2, title: '독서 30분', subject: '독서', zone: '아침', memo: '', done: true },
+    { id: 3, title: '수학 익힘책', subject: '수학', zone: '오후', memo: '30~35쪽, 틀린 문제는 별표', done: true },
+    { id: 4, title: '선행 인강 2강', subject: '수학', zone: '오후', memo: '', done: true },
+    { id: 5, title: '과학 실험 관찰 일기 쓰기', subject: '과학', zone: '오후', memo: '', done: false },
+    { id: 6, title: '국어 독해 문제집', subject: '국어', zone: '저녁', memo: '비문학 2지문', done: true },
+    { id: 7, title: '영어 듣기 20분', subject: '영어', zone: '저녁', memo: '', done: false },
+    { id: 8, title: '내일 준비물 챙기기', subject: '기타', zone: '저녁', memo: '', done: false },
+  ];
+  let tasks = SAMPLE.map(t => ({ ...t }));
+  let nextId = 100;
+  let adding = false;
+  let draft = { title: '', subject: '수학', zone: '아침', memo: '' };
+  let err = '';
+  const STREAK_BASE = 4; // 어제까지 이어진 일수 (더미)
+
+  const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  function streakDays() {
+    return tasks.some(t => t.done) ? STREAK_BASE + 1 : STREAK_BASE;
+  }
+
+  function render() {
+    const total = tasks.length, done = tasks.filter(t => t.done).length;
+    const pct = total ? Math.round(done / total * 100) : 0;
+    document.getElementById('sum-text').innerHTML = `${total}개 중 ${done}개 완료 <span class="pct">· ${pct}%</span>`;
+    document.getElementById('bar-fill').style.width = pct + '%';
+    const sd = streakDays(), chip = document.getElementById('streak');
+    chip.hidden = sd < 1; chip.textContent = `꾸준히 ${sd}일째`;
+
+    document.getElementById('zones').innerHTML = ZONES.map(z => {
+      const list = tasks.filter(t => t.zone === z);
+      if (!list.length) return '';
+      return `<section class="zone"><h2>${z}</h2>${list.map(t => `
+        <div class="task${t.done ? ' done' : ''}" data-component="Card">
+          <button class="check" data-act="toggle" data-id="${t.id}" role="checkbox" aria-checked="${t.done}" aria-label="${esc(t.title)} 완료">${t.done ? '✓' : ''}</button>
+          <div class="body"><div class="title">${esc(t.title)}</div>${t.memo ? `<div class="memo">${esc(t.memo)}</div>` : ''}</div>
+          <div class="side"><span class="chip s-${t.subject}" data-component="Badge">${t.subject}</span>
+            <button class="del" data-act="del" data-id="${t.id}" aria-label="${esc(t.title)} 삭제">삭제</button></div>
+        </div>`).join('')}</section>`;
+    }).join('');
+
+    const area = document.getElementById('add-area');
+    if (!adding) {
+      area.innerHTML = `<button class="add-btn" data-act="open" data-component="Button">+ 할 일 추가</button>`;
+    } else {
+      area.innerHTML = `<form class="form" data-component="Field" id="add-form" autocomplete="off">
+        <label class="f">제목<input type="text" id="f-title" value="${esc(draft.title)}" placeholder="예: 수학 익힘책"></label>
+        <div class="f"><span style="font-size:13px;font-weight:600">과목</span>
+          <div class="opts" data-group="subject">${SUBJECTS.map(s => `<button type="button" class="opt${draft.subject === s ? ' on' : ''}" data-act="subject" data-v="${s}" data-component="Toggle">${s}</button>`).join('')}</div></div>
+        <div class="f"><span style="font-size:13px;font-weight:600">시간대</span>
+          <div class="opts">${ZONES.map(z => `<button type="button" class="opt${draft.zone === z ? ' on' : ''}" data-act="zone" data-v="${z}" data-component="Toggle">${z}</button>`).join('')}</div></div>
+        <label class="f">메모 (선택)<input type="text" id="f-memo" value="${esc(draft.memo)}" placeholder="예: 30~35쪽"></label>
+        <div class="err" id="f-err">${err}</div>
+        <div class="actions"><button type="button" class="btn ghost" data-act="cancel">취소</button><button type="submit" class="btn primary">추가하기</button></div>
+      </form>`;
+    }
+    syncPreset();
+  }
+
+  function syncPreset() {
+    if (!window.prototypeShell || prototypeShell.getScreen() !== 'today') return;
+    const want = tasks.length ? 'Default' : '비어 있음';
+    if (prototypeShell.getState() !== want) prototypeShell.setState(want);
+  }
+
+  function renderTabs(el, active) {
+    const items = [['오늘', '☀️', 'today'], ['루틴', '🔁', 'soon'], ['기록', '📅', 'soon'], ['스티커', '🌼', 'soon']];
+    el.innerHTML = items.map(([name, ic, slug]) =>
+      `<a class="tab${name === active ? ' on' : ''}" href="#${slug}" data-tab="${name}"><span class="ic">${ic}</span>${name}</a>`).join('');
+  }
+  renderTabs(document.getElementById('tabs-today'), '오늘');
+  document.addEventListener('click', e => {
+    const tab = e.target.closest('[data-tab]');
+    if (tab && tab.dataset.tab !== '오늘') {
+      document.getElementById('soon-title').textContent = tab.dataset.tab;
+      renderTabs(document.getElementById('tabs-soon'), tab.dataset.tab);
+    }
+    if (tab && tab.dataset.tab === '오늘') renderTabs(document.getElementById('tabs-soon'), '');
+  });
+  renderTabs(document.getElementById('tabs-soon'), '루틴');
+
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-act]'); if (!b) return;
+    const act = b.dataset.act, id = Number(b.dataset.id);
+    if (act === 'toggle') { const t = tasks.find(x => x.id === id); t.done = !t.done; }
+    else if (act === 'del') tasks = tasks.filter(x => x.id !== id);
+    else if (act === 'open') { adding = true; err = ''; }
+    else if (act === 'cancel') { adding = false; draft = { title: '', subject: '수학', zone: '아침', memo: '' }; err = ''; }
+    else if (act === 'subject' || act === 'zone') {
+      draft.title = document.getElementById('f-title').value; draft.memo = document.getElementById('f-memo').value;
+      draft[act] = b.dataset.v;
+    }
+    render();
+    if (act === 'open' || act === 'subject' || act === 'zone') document.getElementById(act === 'open' ? 'f-title' : 'f-title')?.focus();
+  });
+
+  document.addEventListener('submit', e => {
+    e.preventDefault();
+    const title = document.getElementById('f-title').value.trim();
+    draft.memo = document.getElementById('f-memo').value.trim();
+    if (!title) { err = '제목을 적어 주세요.'; draft.title = ''; render(); document.getElementById('f-title').focus(); return; }
+    tasks.push({ id: nextId++, title, subject: draft.subject, zone: draft.zone, memo: draft.memo, done: false });
+    adding = false; draft = { title: '', subject: draft.subject, zone: draft.zone, memo: '' }; err = '';
+    render();
+  });
+
+  stateSelect.addEventListener('change', () => {
+    if (prototypeShell.getScreen() !== 'today') return;
+    if (stateSelect.value === '비어 있음') tasks = [];
+    else if (!tasks.length) tasks = SAMPLE.map(t => ({ ...t }));
+    render();
+  });
+
+  show(location.hash.slice(1));
+  render();
+</script>
