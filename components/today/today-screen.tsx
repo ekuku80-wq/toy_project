@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
 
 import { SubjectChip } from "@/components/routines/subject-chip";
+import { Overview } from "@/components/today/overview";
 import { TaskForm, type NewTask } from "@/components/today/task-form";
 import { useSeoulToday } from "@/components/today/use-seoul-today";
 import { Badge } from "@/components/ui/badge";
@@ -13,7 +14,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Progress } from "@/components/ui/progress";
 import { reflectionOn } from "@/lib/reflections";
-import { loadRoutines, saveRoutines } from "@/lib/routine-store";
+import { loadRoutines, saveRoutines, useRoutines } from "@/lib/routine-store";
 import { planRoutineTasks } from "@/lib/routine-generation";
 import {
   getReflectionsSnapshot,
@@ -48,6 +49,7 @@ function TodayContent() {
     getReflectionsSnapshot,
     getServerReflectionsSnapshot
   );
+  const { routines } = useRoutines();
   const reviewed = reflectionOn(reflections, today) !== undefined;
   const [adding, setAdding] = useState(false);
 
@@ -130,6 +132,13 @@ function TodayContent() {
           </EmptyHeader>
         </Empty>
       )}
+
+      <Overview
+        tasks={allTasks}
+        routines={routines}
+        reflections={reflections}
+        today={today}
+      />
 
       {ZONES.map((zone) => {
         const zoneTasks = tasks.filter((task) => task.zone === zone);
