@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 
 import { SubjectChip } from "@/components/routines/subject-chip";
 import { TaskForm, type NewTask } from "@/components/today/task-form";
@@ -11,9 +11,12 @@ import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Progress } from "@/components/ui/progress";
+import { loadRoutines, saveRoutines } from "@/lib/routine-store";
+import { planRoutineTasks } from "@/lib/routine-generation";
 import {
   getServerTasksSnapshot,
   getTasksSnapshot,
+  loadTasks,
   saveTasks,
   subscribeTasks,
 } from "@/lib/storage/tasks";
@@ -34,6 +37,15 @@ function TodayContent() {
     getServerTasksSnapshot
   );
   const [adding, setAdding] = useState(false);
+
+  // 오늘 화면을 열 때(자정을 넘겨 날짜가 바뀔 때도) 오늘 요일의 켜진 루틴을 오늘 할 일로 만든다.
+  useEffect(() => {
+    if (!today) return;
+    const plan = planRoutineTasks(loadRoutines(), loadTasks(), today, newTaskId);
+    if (!plan) return;
+    saveTasks(plan.tasks);
+    saveRoutines(plan.routines);
+  }, [today]);
 
   const tasks = allTasks.filter((task) => task.date === today);
   const { total, done, percent } = summarize(tasks);
@@ -132,6 +144,9 @@ function TodayContent() {
                       >
                         {task.title}
                       </span>
+                      {task.routineId ? (
+                        <span className="text-xs text-muted-foreground">🔁 루틴</span>
+                      ) : null}
                       {task.memo ? (
                         <span className="text-xs break-words text-muted-foreground">
                           {task.memo}

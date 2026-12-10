@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo, useSyncExternalStore } from "react";
 
-import { SUBJECTS, type Routine } from "@/lib/routines";
+import { SUBJECTS, ZONES, type Routine } from "@/lib/routines";
 
 export const ROUTINES_STORAGE_KEY = "steady.routines.v1";
 
@@ -25,15 +25,17 @@ function readRaw(): string | null {
   }
 }
 
-function isRoutine(value: unknown): value is Routine {
+type StoredRoutine = Omit<Routine, "zone"> & { zone?: unknown };
+
+function isRoutine(value: unknown): value is StoredRoutine {
   if (typeof value !== "object" || value === null) return false;
   const r = value as Record<string, unknown>;
   return (
     typeof r.id === "string" &&
     typeof r.title === "string" &&
-    typeof r.range === "string" &&
     typeof r.enabled === "boolean" &&
     (SUBJECTS as readonly unknown[]).includes(r.subject) &&
+    (r.zone === undefined || (ZONES as readonly unknown[]).includes(r.zone)) &&
     Array.isArray(r.days) &&
     r.days.every((d) => Number.isInteger(d) && d >= 0 && d <= 6) &&
     (r.lastGeneratedDate === null || typeof r.lastGeneratedDate === "string")
@@ -44,10 +46,16 @@ export function parseRoutines(raw: string | null): Routine[] {
   if (raw === null) return [];
   try {
     const parsed: unknown = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed.filter(isRoutine) : [];
+    if (!Array.isArray(parsed)) return [];
+    // 시간대가 없던 이전 기록은 아침으로 본다.
+    return parsed.filter(isRoutine).map((r) => ({ ...r, zone: r.zone ?? "아침" }) as Routine);
   } catch {
     return [];
   }
+}
+
+export function loadRoutines(): Routine[] {
+  return parseRoutines(readRaw());
 }
 
 export function saveRoutines(routines: Routine[]) {

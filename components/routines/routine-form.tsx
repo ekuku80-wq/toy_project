@@ -20,17 +20,19 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import {
   SUBJECTS,
   WEEKDAY_LABELS,
+  ZONES,
   frequencyLabel,
   validateRoutineInput,
   type Routine,
   type RoutineErrors,
   type Subject,
+  type Zone,
 } from "@/lib/routines";
 
 export type RoutineFormValues = {
   title: string;
   subject: Subject;
-  range: string;
+  zone: Zone;
   days: number[];
 };
 
@@ -47,7 +49,7 @@ const pressed = "aria-pressed:bg-primary aria-pressed:text-primary-foreground";
 export function RoutineForm({ routine, onSave, onCancel, onDelete }: Props) {
   const [title, setTitle] = useState(routine?.title ?? "");
   const [subject, setSubject] = useState<Subject | null>(routine?.subject ?? null);
-  const [range, setRange] = useState(routine?.range ?? "");
+  const [zone, setZone] = useState<Zone>(routine?.zone ?? "아침");
   const [days, setDays] = useState<number[]>(routine?.days ?? []);
   const [errors, setErrors] = useState<RoutineErrors>({});
 
@@ -57,10 +59,10 @@ export function RoutineForm({ routine, onSave, onCancel, onDelete }: Props) {
 
   function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
-    const found = validateRoutineInput({ title, subject, range, days });
+    const found = validateRoutineInput({ title, subject, zone, days });
     setErrors(found);
     if (Object.keys(found).length > 0 || subject === null) return;
-    onSave({ title, subject, range, days });
+    onSave({ title, subject, zone, days });
   }
 
   return (
@@ -110,14 +112,21 @@ export function RoutineForm({ routine, onSave, onCancel, onDelete }: Props) {
         </Field>
 
         <Field>
-          <FieldLabel htmlFor="routine-range">범위 (선택)</FieldLabel>
-          <Input
-            id="routine-range"
-            value={range}
-            onChange={(e) => setRange(e.target.value)}
-            placeholder="예: 단어 30개"
-            autoComplete="off"
-          />
+          <FieldLabel id="routine-zone-label">시간대</FieldLabel>
+          <ToggleGroup
+            aria-labelledby="routine-zone-label"
+            variant="outline"
+            spacing={1}
+            className="w-full"
+            value={[zone]}
+            onValueChange={(next) => setZone((next[0] as Zone | undefined) ?? zone)}
+          >
+            {ZONES.map((z) => (
+              <ToggleGroupItem key={z} value={z} className={`flex-1 ${pressed}`}>
+                {z}
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
         </Field>
 
         <Field data-invalid={errors.days ? true : undefined}>

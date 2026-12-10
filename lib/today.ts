@@ -1,10 +1,7 @@
-import { SUBJECTS, type Subject } from "@/lib/routines";
+import { SUBJECTS, ZONES, type Subject, type Zone } from "@/lib/routines";
 
-export { SUBJECTS };
-export type { Subject };
-export const ZONES = ["아침", "오후", "저녁"] as const;
-
-export type Zone = (typeof ZONES)[number];
+export { SUBJECTS, ZONES };
+export type { Subject, Zone };
 
 export type Task = {
   id: string;
@@ -17,6 +14,8 @@ export type Task = {
   done: boolean;
   /** 완료한 시각(ISO). 완료하지 않았으면 null */
   doneAt: string | null;
+  /** 루틴에서 만들어진 할 일이면 그 루틴의 id. 직접 추가했거나 오래된 기록에는 없다. */
+  routineId?: string;
 };
 
 const seoulDateFormat = new Intl.DateTimeFormat("en-CA", {

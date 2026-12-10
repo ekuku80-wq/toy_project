@@ -1,6 +1,9 @@
 export const SUBJECTS = ["국어", "수학", "영어", "과학", "독서", "기타"] as const;
 export type Subject = (typeof SUBJECTS)[number];
 
+export const ZONES = ["아침", "오후", "저녁"] as const;
+export type Zone = (typeof ZONES)[number];
+
 /** 월요일부터 시작한다. 인덱스 0 = 월, 6 = 일. */
 export const WEEKDAY_LABELS = ["월", "화", "수", "목", "금", "토", "일"] as const;
 
@@ -8,8 +11,8 @@ export type Routine = {
   id: string;
   title: string;
   subject: Subject;
-  /** 쪽수, 단어 수 같은 범위. 없으면 빈 문자열. */
-  range: string;
+  /** 오늘 할 일로 들어갈 시간대 구역. */
+  zone: Zone;
   /** 월=0 ... 일=6. 오름차순으로 중복 없이 저장한다. */
   days: number[];
   enabled: boolean;
@@ -20,7 +23,7 @@ export type Routine = {
 export type RoutineInput = {
   title: string;
   subject: Subject | null;
-  range: string;
+  zone: Zone;
   days: number[];
 };
 
@@ -39,7 +42,7 @@ export function createRoutine(input: RoutineInput & { subject: Subject }, id: st
     id,
     title: input.title.trim(),
     subject: input.subject,
-    range: input.range.trim(),
+    zone: input.zone,
     days: normalizeDays(input.days),
     enabled: true,
     lastGeneratedDate: null,
@@ -54,7 +57,7 @@ export function updateRoutine(
     ...routine,
     title: input.title.trim(),
     subject: input.subject,
-    range: input.range.trim(),
+    zone: input.zone,
     days: normalizeDays(input.days),
   };
 }

@@ -16,7 +16,7 @@ const base: Routine = {
   id: "r1",
   title: "수학 문제집",
   subject: "수학",
-  range: "",
+  zone: "아침",
   days: [0, 2, 4],
   enabled: true,
   lastGeneratedDate: null,
@@ -55,22 +55,22 @@ describe("routinesDueOn", () => {
 describe("루틴 만들기와 고치기", () => {
   test("만들 때 공백을 정리하고 요일을 정렬한다", () => {
     const r = createRoutine(
-      { title: "  영단어  ", subject: "영어", range: " 30개 ", days: [4, 0, 0, 2] },
+      { title: "  영단어  ", subject: "영어", zone: "저녁", days: [4, 0, 0, 2] },
       "x",
     );
-    expect(r).toMatchObject({ title: "영단어", range: "30개", days: [0, 2, 4], enabled: true });
+    expect(r).toMatchObject({ title: "영단어", zone: "저녁", days: [0, 2, 4], enabled: true });
   });
 
   test("고쳐도 켜짐 여부와 만든 날짜 기록은 그대로다", () => {
     const before = { ...base, enabled: false, lastGeneratedDate: "2026-12-09" };
-    const after = updateRoutine(before, { title: "수학 심화", subject: "수학", range: "", days: [1] });
+    const after = updateRoutine(before, { title: "수학 심화", subject: "수학", zone: "오후", days: [1] });
     expect(after).toMatchObject({ title: "수학 심화", days: [1], enabled: false, lastGeneratedDate: "2026-12-09" });
   });
 });
 
 describe("validateRoutineInput", () => {
   test("과제명, 과목, 요일이 비면 각각 안내를 돌려준다", () => {
-    expect(validateRoutineInput({ title: " ", subject: null, range: "", days: [] })).toEqual({
+    expect(validateRoutineInput({ title: " ", subject: null, zone: "아침", days: [] })).toEqual({
       title: "과제명을 적어 주세요.",
       subject: "과목을 골라 주세요.",
       days: "요일을 하나 이상 골라 주세요.",
@@ -78,7 +78,7 @@ describe("validateRoutineInput", () => {
   });
 
   test("모두 채우면 오류가 없다", () => {
-    expect(validateRoutineInput({ title: "독서", subject: "독서", range: "", days: [1] })).toEqual({});
+    expect(validateRoutineInput({ title: "독서", subject: "독서", zone: "아침", days: [1] })).toEqual({});
   });
 });
 

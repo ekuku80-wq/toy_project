@@ -12,7 +12,7 @@ type Props = {
 };
 
 export function RoutineCard({ routine, onToggle, onEdit }: Props) {
-  const summary = [frequencyLabel(routine.days), routine.range && `범위 ${routine.range}`, !routine.enabled && "꺼져 있어요"]
+  const summary = [`${routine.zone} · ${frequencyLabel(routine.days)}`, !routine.enabled && "꺼져 있어요"]
     .filter(Boolean)
     .join(" · ");
 
