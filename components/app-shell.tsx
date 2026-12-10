@@ -16,7 +16,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
 
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-[480px] flex-col bg-background">
+    <div
+      className={cn(
+        "mx-auto flex min-h-dvh w-full max-w-[480px] flex-col bg-background",
+        // 기록 화면(data-wide)만 768px 이상에서 달력과 그날 상세를 나란히 놓도록 넓힌다.
+        "md:has-[[data-wide]]:max-w-[960px]",
+      )}
+    >
       <main className="flex flex-1 flex-col px-4 pt-6 pb-8">{children}</main>
       <nav
         aria-label="주요 메뉴"
