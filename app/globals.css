@@ -49,38 +49,39 @@
 }
 
 :root {
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.147 0.004 49.3);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.147 0.004 49.3);
-  --primary: oklch(0.496 0.265 301.924);
-  --primary-foreground: oklch(0.977 0.014 308.299);
-  --secondary: oklch(0.967 0.001 286.375);
-  --secondary-foreground: oklch(0.21 0.006 285.885);
-  --muted: oklch(0.96 0.002 17.2);
-  --muted-foreground: oklch(0.547 0.021 43.1);
-  --accent: oklch(0.96 0.002 17.2);
-  --accent-foreground: oklch(0.214 0.009 43.1);
+  /* Steady 팔레트 (docs/proposal.md 2-2). 모서리(--radius)와 글꼴은 preset 그대로 */
+  --background: #FBF9F5; /* Cream */
+  --foreground: #3E4A5B; /* Slate */
+  --card: #FFFFFF;
+  --card-foreground: #3E4A5B;
+  --popover: #FFFFFF;
+  --popover-foreground: #3E4A5B;
+  --primary: #A9C9E8; /* Sky */
+  --primary-foreground: #2B3544; /* 파스텔 위 버튼 글자는 Slate보다 진하게 */
+  --secondary: #DCD5F3; /* Lavender */
+  --secondary-foreground: #2B3544;
+  --muted: #F3EFE7;
+  --muted-foreground: #5B6778;
+  --accent: #FBEAB0; /* Butter */
+  --accent-foreground: #2B3544;
   --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0.005 34.3);
-  --input: oklch(0.922 0.005 34.3);
-  --ring: oklch(0.714 0.014 41.2);
-  --chart-1: oklch(0.827 0.119 306.383);
-  --chart-2: oklch(0.627 0.265 303.9);
-  --chart-3: oklch(0.558 0.288 302.321);
-  --chart-4: oklch(0.496 0.265 301.924);
-  --chart-5: oklch(0.438 0.218 303.724);
+  --border: #E6E0D4;
+  --input: #E6E0D4;
+  --ring: #7FA9D3;
+  --chart-1: #A9C9E8; /* Sky */
+  --chart-2: #C4E6D4; /* Mint */
+  --chart-3: #FBEAB0; /* Butter */
+  --chart-4: #F8D3C2; /* Peach */
+  --chart-5: #DCD5F3; /* Lavender */
   --radius: 0.45rem;
-  --sidebar: oklch(0.986 0.002 67.8);
-  --sidebar-foreground: oklch(0.147 0.004 49.3);
-  --sidebar-primary: oklch(0.558 0.288 302.321);
-  --sidebar-primary-foreground: oklch(0.977 0.014 308.299);
-  --sidebar-accent: oklch(0.96 0.002 17.2);
-  --sidebar-accent-foreground: oklch(0.214 0.009 43.1);
-  --sidebar-border: oklch(0.922 0.005 34.3);
-  --sidebar-ring: oklch(0.714 0.014 41.2);
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.147 0.004 49.3);
+  --sidebar: #FBF9F5;
+  --sidebar-foreground: #3E4A5B;
+  --sidebar-primary: #A9C9E8;
+  --sidebar-primary-foreground: #2B3544;
+  --sidebar-accent: #F3EFE7;
+  --sidebar-accent-foreground: #3E4A5B;
+  --sidebar-border: #E6E0D4;
+  --sidebar-ring: #7FA9D3;
 }
 
 .dark {
