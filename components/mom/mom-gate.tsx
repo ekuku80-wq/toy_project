@@ -55,6 +55,9 @@ function PinForm({ onUnlock }: { onUnlock: () => void }) {
         setPin("");
         setError("PIN이 맞지 않아요. 다시 입력해 주세요.");
       }
+    } catch {
+      // 주소가 https나 localhost가 아니면 브라우저가 해시 기능(crypto.subtle)을 막는다.
+      setError("이 주소에서는 PIN을 쓸 수 없어요. 배포된 주소나 localhost로 열어 주세요.");
     } finally {
       setBusy(false);
     }

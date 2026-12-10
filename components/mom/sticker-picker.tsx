@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
@@ -26,7 +26,7 @@ export function StickerPicker({
 }) {
   const [kind, setKind] = useState<StickerKind | null>(current?.kind ?? null);
   const [note, setNote] = useState(current?.note ?? "");
-  const noteId = `note-${name}`;
+  const noteId = useId();
 
   return (
     <form

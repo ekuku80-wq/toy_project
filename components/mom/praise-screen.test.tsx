@@ -238,6 +238,20 @@ describe("완료한 할 일 목록", () => {
   });
 });
 
+describe("입력 칸", () => {
+  test("하루 돌아보기와 할 일의 한마디 입력 칸은 서로 다른 칸이고 라벨이 각자 칸을 가리킨다", () => {
+    saveTasks([task({ title: "영어 단어" })]);
+    saveReflections([reflection]);
+    render(<PraiseScreen />);
+
+    fireEvent.click(within(taskList()).getByRole("button", { name: "누르면 붙이기" }));
+    const inputs = screen.getAllByLabelText("한마디 (선택)");
+
+    expect(inputs).toHaveLength(2);
+    expect(new Set(inputs.map((input) => input.id)).size).toBe(2);
+  });
+});
+
 describe("기존 기록", () => {
   test("스티커를 붙여도 할 일과 하루 돌아보기 기록은 바뀌지 않는다", () => {
     saveTasks([task({ title: "영어 단어" })]);

@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, test } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import { MomGate } from "@/components/mom/mom-gate";
 import { savePin } from "@/lib/pin";
@@ -61,6 +61,26 @@ describe("PIN이 아직 없을 때", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent("숫자 4자리");
     expect(localStorage.getItem(PIN_KEY)).toBeNull();
+  });
+});
+
+describe("해시 기능을 쓸 수 없을 때", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  test("PIN을 정하려 해도 안내가 나오고 엄마 화면은 열리지 않는다", async () => {
+    vi.spyOn(crypto.subtle, "digest").mockRejectedValue(new TypeError("unavailable"));
+    render(<MomGate><Secret /></MomGate>);
+    await screen.findByLabelText("PIN 4자리");
+
+    type("PIN 4자리", "1357");
+    type("PIN 한 번 더", "1357");
+    fireEvent.click(screen.getByRole("button", { name: "PIN 정하기" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("이 주소에서는 PIN을 쓸 수 없어요");
+    expect(screen.queryByText("엄마 화면 안쪽")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "PIN 정하기" })).toBeEnabled();
   });
 });
 
