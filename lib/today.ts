@@ -49,10 +49,15 @@ export function summarize(tasks: Task[]) {
   return { total, done, percent };
 }
 
-function previousDay(date: string): string {
+/** YYYY-MM-DD 날짜에서 by일 뒤(음수면 앞)의 날짜 */
+export function addDays(date: string, by: number): string {
   const day = new Date(`${date}T00:00:00Z`);
-  day.setUTCDate(day.getUTCDate() - 1);
+  day.setUTCDate(day.getUTCDate() + by);
   return day.toISOString().slice(0, 10);
+}
+
+function previousDay(date: string): string {
+  return addDays(date, -1);
 }
 
 /**

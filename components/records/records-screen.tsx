@@ -13,6 +13,11 @@ import {
   subscribeReflections,
 } from "@/lib/storage/reflections";
 import {
+  getServerStickersSnapshot,
+  getStickersSnapshot,
+  subscribeStickers,
+} from "@/lib/storage/stickers";
+import {
   getServerTasksSnapshot,
   getTasksSnapshot,
   subscribeTasks,
@@ -29,6 +34,7 @@ function RecordsContent() {
     getReflectionsSnapshot,
     getServerReflectionsSnapshot,
   );
+  const stickers = useSyncExternalStore(subscribeStickers, getStickersSnapshot, getServerStickersSnapshot);
   const { routines } = useRoutines();
   const [view, setView] = useState<View>("주간");
 
@@ -56,7 +62,7 @@ function RecordsContent() {
       {view === "주간" ? (
         <WeekView tasks={tasks} routines={routines} today={today} />
       ) : (
-        <MonthView tasks={tasks} reflections={reflections} today={today} />
+        <MonthView tasks={tasks} reflections={reflections} stickers={stickers} today={today} />
       )}
     </div>
   );

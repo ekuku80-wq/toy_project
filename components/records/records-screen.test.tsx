@@ -156,3 +156,25 @@ test("그날 쓴 하루 돌아보기가 있으면 점수, 기분, 글이 상세�
   expect(screen.getByText("내일 더 신경 쓸 점: 서술형 천천히 읽기")).toBeInTheDocument();
   expect(screen.queryByText("쓴 돌아보기가 없어요")).toBeNull();
 });
+
+test("칭찬 스티커를 받은 날 칸에는 🌼가 붙고 받지 않은 날에는 붙지 않는다", () => {
+  seed([
+    task({ id: "a", date: "2026-12-10", done: true }),
+    task({ id: "b", date: "2026-12-09", done: true }),
+  ]);
+  localStorage.setItem(
+    "steady:stickers:v1",
+    JSON.stringify([
+      { targetType: "task", targetId: "a", date: "2026-12-10", kind: "careful", note: "", seen: true },
+      { targetType: "reflection", targetId: "2026-12-10", date: "2026-12-10", kind: "best", note: "", seen: false },
+    ]),
+  );
+  render(<RecordsScreen />);
+  fireEvent.click(screen.getByRole("button", { name: "월간" }));
+
+  const received = screen.getByRole("button", { name: "12월 10일 1개 중 1개 완료 칭찬 스티커 받음" });
+  expect(within(received).getAllByText("🌼")).toHaveLength(1); // 한 날에 스티커가 둘이어도 🌼는 하나
+  const none = screen.getByRole("button", { name: "12월 9일 1개 중 1개 완료" });
+  expect(within(none).queryByText("🌼")).toBeNull();
+  expect(within(screen.getByRole("group", { name: /달력/ })).getAllByText("🌼")).toHaveLength(1);
+});
