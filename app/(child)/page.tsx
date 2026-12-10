@@ -1,5 +1,5 @@
-import { ComingSoon } from "@/components/coming-soon";
+import { TodayScreen } from "@/components/today/today-screen";
 
 export default function TodayPage() {
-  return <ComingSoon title="오늘 할 일" />;
+  return <TodayScreen />;
 }
