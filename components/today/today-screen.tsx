@@ -4,6 +4,7 @@ import { useState, useSyncExternalStore } from "react";
 
 import { SubjectChip } from "@/components/routines/subject-chip";
 import { TaskForm, type NewTask } from "@/components/today/task-form";
+import { useSeoulToday } from "@/components/today/use-seoul-today";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -26,8 +27,7 @@ import {
 } from "@/lib/today";
 
 function TodayContent() {
-  const [now] = useState(() => new Date());
-  const today = seoulDate(now);
+  const today = useSeoulToday();
   const allTasks = useSyncExternalStore(
     subscribeTasks,
     getTasksSnapshot,
@@ -42,7 +42,13 @@ function TodayContent() {
   function addTask(fields: NewTask) {
     saveTasks([
       ...allTasks,
-      { id: newTaskId(), date: today, ...fields, done: false, doneAt: null },
+      {
+        id: newTaskId(),
+        date: seoulDate(new Date()),
+        ...fields,
+        done: false,
+        doneAt: null,
+      },
     ]);
     setAdding(false);
   }
@@ -68,7 +74,7 @@ function TodayContent() {
   return (
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-1">
-        <p className="text-sm text-muted-foreground">{seoulDateLabel(now)}</p>
+        <p className="text-sm text-muted-foreground">{seoulDateLabel(new Date(`${today}T12:00:00+09:00`))}</p>
         <h1 className="font-heading text-2xl font-semibold">오늘 할 일</h1>
       </header>
 

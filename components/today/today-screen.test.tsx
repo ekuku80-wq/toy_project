@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import { TodayScreen } from "@/components/today/today-screen";
@@ -221,5 +221,28 @@ describe("오늘 화면", () => {
     fireEvent.click(screen.getByRole("checkbox", { name: "A 완료" }));
     const undone = JSON.parse(localStorage.getItem("steady:tasks:v1") ?? "[]");
     expect(undone[0].doneAt).toBeNull();
+  });
+});
+
+describe("자정이 지난 뒤", () => {
+  test("열어 둔 화면도 새 날짜로 바뀌고 새 할 일은 새 날짜로 저장된다", () => {
+    vi.useRealTimers();
+    vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
+    vi.setSystemTime(new Date("2026-12-10T23:59:30+09:00"));
+    saveTasks([task({ title: "자정 전 할 일" })]);
+    render(<TodayScreen />);
+    expect(screen.getByText("자정 전 할 일")).toBeInTheDocument();
+
+    act(() => {
+      vi.setSystemTime(new Date("2026-12-11T00:01:00+09:00"));
+      vi.advanceTimersByTime(60_000);
+    });
+
+    expect(screen.getByText("12월 11일 금요일")).toBeInTheDocument();
+    expect(screen.queryByText("자정 전 할 일")).not.toBeInTheDocument();
+
+    addTask({ title: "자정 후 할 일" });
+    const saved = JSON.parse(localStorage.getItem("steady:tasks:v1") ?? "[]");
+    expect(saved.find((t: Task) => t.title === "자정 후 할 일").date).toBe("2026-12-11");
   });
 });
