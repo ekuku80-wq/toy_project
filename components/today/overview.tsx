@@ -52,11 +52,22 @@ export function Overview({
       <ul className="grid grid-cols-2 gap-2">
         {items.map((item) => (
           <li key={item.href}>
-            <Link href={item.href} className="block h-full">
-              <Card size="sm" className="h-full gap-1 px-3">
-                <span className="text-sm font-semibold">
-                  <span aria-hidden="true">{item.icon} </span>
-                  {item.label}
+            <Link
+              href={item.href}
+              className="block h-full rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+            >
+              <Card
+                size="sm"
+                className="h-full gap-1 px-3 transition-colors hover:bg-muted active:bg-muted"
+              >
+                <span className="flex items-center justify-between gap-1 text-sm font-semibold">
+                  <span>
+                    <span aria-hidden="true">{item.icon} </span>
+                    {item.label}
+                  </span>
+                  <span aria-hidden="true" className="text-muted-foreground">
+                    ›
+                  </span>
                 </span>
                 <span className="text-xs break-words text-muted-foreground">{item.value}</span>
               </Card>
