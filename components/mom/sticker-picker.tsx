@@ -24,7 +24,9 @@ export function StickerPicker({
   onSubmit: (kind: StickerKind, note: string) => void;
   onCancel?: () => void;
 }) {
-  const [kind, setKind] = useState<StickerKind | null>(current?.kind ?? null);
+  const [kind, setKind] = useState<StickerKind | null>(
+    current && current.kind !== "day" ? current.kind : null,
+  );
   const [note, setNote] = useState(current?.note ?? "");
   const noteId = useId();
 

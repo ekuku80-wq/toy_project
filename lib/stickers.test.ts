@@ -171,7 +171,7 @@ describe("집계", () => {
     ];
     const counts = countByKind(list);
 
-    expect(counts).toEqual({ careful: 2, finish: 0, self: 0, grow: 0, best: 1 });
+    expect(counts).toEqual({ careful: 2, finish: 0, self: 0, grow: 0, best: 1, day: 0 });
     expect(Object.values(counts).reduce((a, b) => a + b, 0)).toBe(list.length);
   });
 
