@@ -8,6 +8,7 @@ import { Card } from "@/components/ui/card";
 import { dayTier, monthCells, type Tier } from "@/lib/records";
 import { WEEKDAY_LABELS } from "@/lib/routines";
 import type { Reflection } from "@/lib/reflections";
+import { stickerDates, type Sticker } from "@/lib/stickers";
 import type { Task } from "@/lib/today";
 import { cn } from "@/lib/utils";
 
@@ -27,12 +28,15 @@ function shiftMonth(month: string, by: number): string {
 export function MonthView({
   tasks,
   reflections,
+  stickers,
   today,
 }: {
   tasks: Task[];
   reflections: Reflection[];
+  stickers: Sticker[];
   today: string;
 }) {
+  const praisedDates = stickerDates(stickers);
   const currentMonth = today.slice(0, 7);
   const [month, setMonth] = useState(currentMonth);
   const [selected, setSelected] = useState<string | null>(today);
@@ -84,15 +88,16 @@ export function MonthView({
               if (date === null) return <div key={`blank-${i}`} />;
               const day = tasks.filter((t) => t.date === date);
               const done = day.filter((t) => t.done).length;
+              const praised = praisedDates.has(date);
               return (
                 <button
                   key={date}
                   type="button"
-                  aria-label={`${m}월 ${Number(date.slice(8))}일${day.length ? ` ${day.length}개 중 ${done}개 완료` : ""}`}
+                  aria-label={`${m}월 ${Number(date.slice(8))}일${day.length ? ` ${day.length}개 중 ${done}개 완료` : ""}${praised ? " 칭찬 스티커 받음" : ""}`}
                   aria-pressed={date === selected}
                   onClick={() => setSelected(date)}
                   className={cn(
-                    "flex aspect-square items-start justify-start border p-1.5 text-sm tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
+                    "relative flex aspect-square items-start justify-start border p-1.5 text-sm tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
                     TIER[dayTier(done, day.length)],
                     date > today && "text-muted-foreground",
                     date === today && "border-2 border-primary",
@@ -100,6 +105,11 @@ export function MonthView({
                   )}
                 >
                   {Number(date.slice(8))}
+                  {praised ? (
+                    <span aria-hidden="true" className="absolute top-0.5 right-0.5 text-xs leading-none">
+                      🌼
+                    </span>
+                  ) : null}
                 </button>
               );
             })}

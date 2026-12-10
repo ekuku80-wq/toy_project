@@ -4,6 +4,7 @@ import { Card } from "@/components/ui/card";
 import { weekStart, weekSummary } from "@/lib/records";
 import { reflectionOn, type Reflection } from "@/lib/reflections";
 import type { Routine } from "@/lib/routines";
+import type { Sticker } from "@/lib/stickers";
 import type { Task } from "@/lib/today";
 
 type Item = { href: string; icon: string; label: string; value: string };
@@ -13,11 +14,13 @@ export function Overview({
   tasks,
   routines,
   reflections,
+  stickers,
   today,
 }: {
   tasks: Task[];
   routines: Routine[];
   reflections: Reflection[];
+  stickers: Sticker[];
   today: string;
 }) {
   const week = weekSummary(tasks, weekStart(today), today);
@@ -43,7 +46,13 @@ export function Overview({
       label: "하루 돌아보기",
       value: reviewed ? "오늘 썼어요" : "오늘은 아직 안 썼어요",
     },
-    { href: "/stickers", icon: "🌼", label: "칭찬 스티커", value: "준비 중이에요" },
+    {
+      href: "/stickers",
+      icon: "🌼",
+      label: "칭찬 스티커",
+      // 새 스티커 알림은 화면 위쪽 배너가 맡으므로 여기서는 개수만 보여 준다.
+      value: stickers.length === 0 ? "아직 받은 스티커가 없어요" : `받은 스티커 ${stickers.length}개`,
+    },
   ];
 
   return (

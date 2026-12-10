@@ -1,8 +1,11 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
+import { StickerBoardScreen } from "@/components/stickers/sticker-board-screen";
 import { TodayScreen } from "@/components/today/today-screen";
+import { saveStickers } from "@/lib/storage/stickers";
 import { saveTasks } from "@/lib/storage/tasks";
+import type { Sticker } from "@/lib/stickers";
 import type { Task } from "@/lib/today";
 
 const TODAY = "2026-12-10";
@@ -244,5 +247,48 @@ describe("자정이 지난 뒤", () => {
     addTask({ title: "자정 후 할 일" });
     const saved = JSON.parse(localStorage.getItem("steady:tasks:v1") ?? "[]");
     expect(saved.find((t: Task) => t.title === "자정 후 할 일").date).toBe("2026-12-11");
+  });
+});
+
+describe("엄마 칭찬 스티커", () => {
+  const sticker = (overrides: Partial<Sticker> = {}): Sticker => ({
+    targetType: "task",
+    targetId: "a",
+    date: TODAY,
+    kind: "careful",
+    note: "",
+    seen: false,
+    ...overrides,
+  });
+
+  test("보지 않은 스티커가 있으면 새 스티커가 왔다는 표시가 보인다", () => {
+    saveStickers([sticker()]);
+    render(<TodayScreen />);
+
+    expect(screen.getByRole("link", { name: "🌼 새 스티커가 왔어요" })).toHaveAttribute("href", "/stickers");
+  });
+
+  test("스티커가 없거나 모두 본 것이면 표시가 보이지 않는다", () => {
+    render(<TodayScreen />);
+    expect(screen.queryByText(/새 스티커가 왔어요/)).not.toBeInTheDocument();
+  });
+
+  test("스티커판을 열면 새 스티커 표시가 사라진다", () => {
+    saveStickers([sticker()]);
+    const first = render(<TodayScreen />);
+    expect(screen.getByText(/새 스티커가 왔어요/)).toBeInTheDocument();
+    first.unmount();
+
+    const board = render(<StickerBoardScreen />);
+    board.unmount();
+    render(<TodayScreen />);
+
+    expect(screen.queryByText(/새 스티커가 왔어요/)).not.toBeInTheDocument();
+  });
+
+  test("머리 오른쪽에 엄마 화면으로 가는 진입 버튼이 있다", () => {
+    render(<TodayScreen />);
+
+    expect(screen.getByRole("link", { name: "엄마" })).toHaveAttribute("href", "/mom");
   });
 });

@@ -22,12 +22,18 @@ import {
   subscribeReflections,
 } from "@/lib/storage/reflections";
 import {
+  getServerStickersSnapshot,
+  getStickersSnapshot,
+  subscribeStickers,
+} from "@/lib/storage/stickers";
+import {
   getServerTasksSnapshot,
   getTasksSnapshot,
   loadTasks,
   saveTasks,
   subscribeTasks,
 } from "@/lib/storage/tasks";
+import { hasNewSticker } from "@/lib/stickers";
 import {
   ZONES,
   newTaskId,
@@ -50,6 +56,11 @@ function TodayContent() {
     getServerReflectionsSnapshot
   );
   const { routines } = useRoutines();
+  const stickers = useSyncExternalStore(
+    subscribeStickers,
+    getStickersSnapshot,
+    getServerStickersSnapshot
+  );
   const reviewed = reflectionOn(reflections, today) !== undefined;
   const [adding, setAdding] = useState(false);
 
@@ -100,10 +111,24 @@ function TodayContent() {
 
   return (
     <div className="flex flex-col gap-6">
-      <header className="flex flex-col gap-1">
-        <p className="text-sm text-muted-foreground">{seoulDateLabel(new Date(`${today}T12:00:00+09:00`))}</p>
-        <h1 className="font-heading text-2xl font-semibold">오늘 할 일</h1>
+      <header className="flex items-start justify-between gap-2">
+        <div className="flex flex-col gap-1">
+          <p className="text-sm text-muted-foreground">{seoulDateLabel(new Date(`${today}T12:00:00+09:00`))}</p>
+          <h1 className="font-heading text-2xl font-semibold">오늘 할 일</h1>
+        </div>
+        <Link href="/mom" className={buttonVariants({ variant: "outline", size: "sm" })}>
+          엄마
+        </Link>
       </header>
+
+      {hasNewSticker(stickers) ? (
+        <Link
+          href="/stickers"
+          className="bg-butter px-4 py-3 text-sm font-semibold text-primary-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+        >
+          🌼 새 스티커가 왔어요
+        </Link>
+      ) : null}
 
       {total > 0 ? (
         <Card size="sm" className="px-4">
@@ -137,6 +162,7 @@ function TodayContent() {
         tasks={allTasks}
         routines={routines}
         reflections={reflections}
+        stickers={stickers}
         today={today}
       />
 
