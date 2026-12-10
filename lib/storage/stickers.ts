@@ -1,4 +1,4 @@
-import { MAX_NOTE, STICKER_KINDS, type Sticker } from "@/lib/stickers";
+import { DAY_KIND, MAX_NOTE, STICKER_KINDS, type Sticker } from "@/lib/stickers";
 
 const KEY = "steady:stickers:v1";
 const EMPTY: Sticker[] = [];
@@ -11,10 +11,10 @@ function isSticker(value: unknown): value is Sticker {
   if (typeof value !== "object" || value === null) return false;
   const s = value as Record<string, unknown>;
   return (
-    (s.targetType === "task" || s.targetType === "reflection") &&
+    (s.targetType === "task" || s.targetType === "reflection" || s.targetType === "day") &&
     typeof s.targetId === "string" &&
     typeof s.date === "string" &&
-    (STICKER_KINDS as readonly unknown[]).includes(s.kind) &&
+    ([...STICKER_KINDS, DAY_KIND] as readonly unknown[]).includes(s.kind) &&
     typeof s.note === "string" &&
     s.note.length <= MAX_NOTE &&
     typeof s.seen === "boolean"

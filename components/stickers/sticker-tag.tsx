@@ -1,4 +1,4 @@
-import { STICKER_INFO, type StickerKind } from "@/lib/stickers";
+import { STICKER_INFO, type AnyStickerKind } from "@/lib/stickers";
 import { cn } from "@/lib/utils";
 
 /** 스티커 종류를 이모지와 이름으로 보여 주는 칩. 색은 종류마다 정해져 있다. */
@@ -7,7 +7,7 @@ export function StickerTag({
   suffix,
   className,
 }: {
-  kind: StickerKind;
+  kind: AnyStickerKind;
   /** 이름 뒤에 붙는 글. 예: 종류별 개수 */
   suffix?: string | number;
   className?: string;

@@ -1,9 +1,11 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import { StickerBoardScreen } from "@/components/stickers/sticker-board-screen";
 import { loadStickers, saveStickers } from "@/lib/storage/stickers";
+import { saveTasks } from "@/lib/storage/tasks";
 import { STICKER_KINDS, type Sticker } from "@/lib/stickers";
+import type { Task } from "@/lib/today";
 
 function sticker(i: number, overrides: Partial<Sticker> = {}): Sticker {
   return {
@@ -139,5 +141,85 @@ describe("새 스티커 확인", () => {
     render(<StickerBoardScreen />);
 
     expect(screen.getByRole("link", { name: "엄마" })).toHaveAttribute("href", "/mom");
+  });
+});
+
+describe("하루 스티커", () => {
+  function dayTask(date: string, done: boolean): Task {
+    return {
+      id: `${date}-${done}-${Math.random()}`,
+      date,
+      title: "할 일",
+      subject: "수학",
+      zone: "아침",
+      memo: "",
+      done,
+      doneAt: done ? `${date}T01:00:00.000Z` : null,
+    };
+  }
+  const daySection = () => screen.getByRole("region", { name: "하루 스티커 받기" });
+
+  test("할 일을 모두 완료한 날만 날짜와 함께 받을 수 있는 버튼으로 나온다", () => {
+    saveTasks([
+      dayTask("2026-12-09", true),
+      dayTask("2026-12-08", true),
+      dayTask("2026-12-08", false),
+      dayTask("2026-12-07", true),
+    ]);
+    render(<StickerBoardScreen />);
+
+    const buttons = within(daySection()).getAllByRole("button");
+    expect(buttons.map((b) => b.getAttribute("aria-label"))).toEqual([
+      "12월 9일 하루 스티커 받기",
+      "12월 7일 하루 스티커 받기",
+    ]);
+  });
+
+  test("완료한 날이 없으면 안내만 나온다", () => {
+    render(<StickerBoardScreen />);
+
+    expect(within(daySection()).queryByRole("button")).not.toBeInTheDocument();
+    expect(within(daySection()).getByText(/할 일을 모두 완료한 날이 생기면/)).toBeInTheDocument();
+  });
+
+  test("누르면 받아서 판에 날짜와 함께 채워지고, 다시 누르면 취소된다", () => {
+    saveTasks([dayTask("2026-12-09", true)]);
+    render(<StickerBoardScreen />);
+
+    fireEvent.click(within(daySection()).getByRole("button", { name: "12월 9일 하루 스티커 받기" }));
+
+    expect(loadStickers()).toEqual([
+      { targetType: "day", targetId: "2026-12-09", date: "2026-12-09", kind: "day", note: "", seen: true },
+    ]);
+    expect(within(slots()).getByRole("listitem", { name: "하루 스티커 12월 9일" })).toBeInTheDocument();
+    expect(screen.getByText("12월 · 1개 받음")).toBeInTheDocument();
+    const received = within(daySection()).getByRole("button", { name: "12월 9일 하루 스티커 취소" });
+    expect(received).toHaveAttribute("aria-pressed", "true");
+
+    fireEvent.click(received);
+
+    expect(loadStickers()).toEqual([]);
+    expect(within(slots()).getAllByRole("listitem", { name: "빈 칸" })).toHaveLength(12);
+    expect(screen.getByText("12월 · 0개 받음")).toBeInTheDocument();
+  });
+
+  test("받은 뒤 완료가 취소된 날도 목록에 남아 있어 취소할 수 있다", () => {
+    saveTasks([dayTask("2026-12-09", false)]);
+    saveStickers([
+      { targetType: "day", targetId: "2026-12-09", date: "2026-12-09", kind: "day", note: "", seen: true },
+    ]);
+    render(<StickerBoardScreen />);
+
+    expect(within(daySection()).getByRole("button", { name: "12월 9일 하루 스티커 취소" })).toBeInTheDocument();
+  });
+
+  test("엄마의 한마디 목록에는 하루 스티커가 섞이지 않고, 새 스티커 표시도 만들지 않는다", () => {
+    saveTasks([dayTask("2026-12-09", true)]);
+    render(<StickerBoardScreen />);
+
+    fireEvent.click(within(daySection()).getByRole("button", { name: "12월 9일 하루 스티커 받기" }));
+
+    expect(screen.getByText(/엄마가 붙여 주면 여기에 모여요/)).toBeInTheDocument();
+    expect(loadStickers().some((s) => !s.seen)).toBe(false);
   });
 });
