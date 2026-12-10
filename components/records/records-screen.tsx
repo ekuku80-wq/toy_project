@@ -8,6 +8,11 @@ import { useSeoulToday } from "@/components/today/use-seoul-today";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useRoutines } from "@/lib/routine-store";
 import {
+  getReflectionsSnapshot,
+  getServerReflectionsSnapshot,
+  subscribeReflections,
+} from "@/lib/storage/reflections";
+import {
   getServerTasksSnapshot,
   getTasksSnapshot,
   subscribeTasks,
@@ -19,6 +24,11 @@ const noopSubscribe = () => () => {};
 function RecordsContent() {
   const today = useSeoulToday();
   const tasks = useSyncExternalStore(subscribeTasks, getTasksSnapshot, getServerTasksSnapshot);
+  const reflections = useSyncExternalStore(
+    subscribeReflections,
+    getReflectionsSnapshot,
+    getServerReflectionsSnapshot,
+  );
   const { routines } = useRoutines();
   const [view, setView] = useState<View>("주간");
 
@@ -46,7 +56,7 @@ function RecordsContent() {
       {view === "주간" ? (
         <WeekView tasks={tasks} routines={routines} today={today} />
       ) : (
-        <MonthView tasks={tasks} today={today} />
+        <MonthView tasks={tasks} reflections={reflections} today={today} />
       )}
     </div>
   );

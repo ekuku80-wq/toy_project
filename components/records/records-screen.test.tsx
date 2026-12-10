@@ -137,3 +137,22 @@ test("기록을 보는 동안 저장된 할 일과 루틴은 바뀌지 않는다
   fireEvent.click(screen.getByRole("button", { name: "12월 7일 1개 중 1개 완료" }));
   expect([localStorage.getItem(TASKS_KEY), localStorage.getItem(ROUTINES_KEY)]).toEqual(before);
 });
+
+test("그날 쓴 하루 돌아보기가 있으면 점수, 기분, 글이 상세에 보인다", () => {
+  seed([task({ id: "a", date: "2026-12-10", done: true })]);
+  localStorage.setItem(
+    "steady:reflections:v1",
+    JSON.stringify([
+      { date: "2026-12-10", focus: 4, understanding: 3, mood: 3, good: "오답 노트를 꼼꼼히 썼어요", next: "서술형 천천히 읽기" },
+    ]),
+  );
+  render(<RecordsScreen />);
+  fireEvent.click(screen.getByRole("button", { name: "월간" }));
+
+  expect(screen.getByText("집중 4/5")).toBeInTheDocument();
+  expect(screen.getByText("이해 3/5")).toBeInTheDocument();
+  expect(screen.getByText(/🙂/)).toBeInTheDocument();
+  expect(screen.getByText("오답 노트를 꼼꼼히 썼어요")).toBeInTheDocument();
+  expect(screen.getByText("내일 더 신경 쓸 점: 서술형 천천히 읽기")).toBeInTheDocument();
+  expect(screen.queryByText("쓴 돌아보기가 없어요")).toBeNull();
+});

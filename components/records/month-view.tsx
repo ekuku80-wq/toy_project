@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { dayTier, monthCells, type Tier } from "@/lib/records";
 import { WEEKDAY_LABELS } from "@/lib/routines";
+import type { Reflection } from "@/lib/reflections";
 import type { Task } from "@/lib/today";
 import { cn } from "@/lib/utils";
 
@@ -23,7 +24,15 @@ function shiftMonth(month: string, by: number): string {
   return `${next.getUTCFullYear()}-${String(next.getUTCMonth() + 1).padStart(2, "0")}`;
 }
 
-export function MonthView({ tasks, today }: { tasks: Task[]; today: string }) {
+export function MonthView({
+  tasks,
+  reflections,
+  today,
+}: {
+  tasks: Task[];
+  reflections: Reflection[];
+  today: string;
+}) {
   const currentMonth = today.slice(0, 7);
   const [month, setMonth] = useState(currentMonth);
   const [selected, setSelected] = useState<string | null>(today);
@@ -112,7 +121,7 @@ export function MonthView({ tasks, today }: { tasks: Task[]; today: string }) {
           </ul>
         </Card>
 
-        <DayDetail date={selected} tasks={tasks} />
+        <DayDetail date={selected} tasks={tasks} reflections={reflections} />
       </div>
     </div>
   );
